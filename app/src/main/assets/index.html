@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Хроники Кольца — Шир</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ЭКРАН 1: КАРТА ШИРА (50 УРОВНЕЙ) -->
+  <div id="screen-map" class="screen active">
+    <div class="map-header">
+      <div class="title-badge">Глава I: Шир</div>
+      <button id="btn-chronicles" class="gold-btn">📜 Свитки</button>
+    </div>
+    <div id="map-scroll" class="map-scroll">
+      <div id="map-container" class="map-container">
+        <img src="img/map_shire.jpg" class="map-img" alt="Карта Шира">
+        <div id="map-nodes" class="map-nodes"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: ИГРОВОЕ ПОЛЕ -->
+  <div id="screen-game" class="screen">
+    <img src="img/bg_shire.jpg" class="game-bg" alt="">
+    <div class="game-overlay"></div>
+
+    <div class="hud">
+      <button id="btn-back" class="icon-btn">←</button>
+      <div class="hud-box">
+        <span class="hud-label">УРОВЕНЬ</span>
+        <span id="hud-level" class="hud-val">1</span>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">ХОДЫ</span>
+        <span id="hud-moves" class="hud-val">20</span>
+      </div>
+      <div class="hud-box target-box">
+        <span id="hud-goal-label" class="hud-label">ЦЕЛЬ</span>
+        <span id="hud-goal-val" class="hud-val">0/15</span>
+      </div>
+    </div>
+
+    <div id="tutorial-banner" class="tutorial-banner hidden"></div>
+
+    <div class="board-wrap">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- ПАНЕЛЬ СОЮЗНИКОВ -->
+    <div id="allies-bar" class="allies-bar">
+      <button class="ally-card locked" data-ally="sam">
+        <img src="img/ally_sam.jpg" alt="Сэм">
+        <div class="ally-charge"><div class="ally-fill" id="fill-sam"></div></div>
+        <span class="ally-name">Сэм</span>
+      </button>
+      <button class="ally-card locked" data-ally="gandalf">
+        <img src="img/ally_gandalf.jpg" alt="Гэндальф">
+        <div class="ally-charge"><div class="ally-fill" id="fill-gandalf"></div></div>
+        <span class="ally-name">Гэндальф</span>
+      </button>
+      <button class="ally-card locked" data-ally="merry">
+        <img src="img/ally_merry_pippin.jpg" alt="Мерри и Пиппин">
+        <div class="ally-charge"><div class="ally-fill" id="fill-merry"></div></div>
+        <span class="ally-name">Хоббиты</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: СЮЖЕТНЫЙ СВИТОК -->
+  <div id="modal-story" class="modal hidden">
+    <div class="scroll-card">
+      <div id="story-chapter" class="scroll-sub">УРОВЕНЬ 5</div>
+      <h2 id="story-title" class="scroll-title"></h2>
+      <p id="story-short" class="scroll-text"></p>
+      <p id="story-full" class="scroll-text hidden"></p>
+      <div class="scroll-actions">
+        <button id="btn-story-more" class="outline-btn">Читать подробнее</button>
+        <button id="btn-story-close" class="gold-btn">Продолжить путь</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ПОБЕДА / ПОРАЖЕНИЕ -->
+  <div id="modal-result" class="modal hidden">
+    <div class="scroll-card result-card">
+      <h2 id="result-title" class="scroll-title">Победа!</h2>
+      <div id="result-stars" class="stars-row">★★★</div>
+      <p id="result-desc" class="scroll-text"></p>
+      <div class="scroll-actions">
+        <button id="btn-res-map" class="outline-btn">На карту</button>
+        <button id="btn-res-next" class="gold-btn">Дальше</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: СПИСОК СВИТКОВ -->
+  <div id="modal-chronicles" class="modal hidden">
+    <div class="scroll-card chronicles-card">
+      <h2 class="scroll-title">Хроники Шира</h2>
+      <div id="chronicles-list" class="chronicles-list"></div>
+      <button id="btn-chron-close" class="gold-btn">Закрыть</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
