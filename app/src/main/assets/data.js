@@ -1,4 +1,3 @@
-// Сюжетные свитки (открываются каждые 5 уровней)
 const STORY_SCROLLS = {
   5: {
     title: "День рождения Бильбо",
@@ -52,7 +51,6 @@ const STORY_SCROLLS = {
   }
 };
 
-// Подсказки обучения по блокам уровней
 const TUTORIALS = {
   1: "Свайпай соседние реликвии, чтобы собрать 3 в ряд и выполнить цель!",
   6: "Собери 4 в ряд — получишь «Жало» (очищает всю линию)!",
@@ -68,49 +66,42 @@ const TUTORIALS = {
   46: "Финальный рывок к Заветери! Используй союзников и бонусы с умом."
 };
 
-// Координаты 50 узлов на карте Шира (x%, y% снизу вверх вдоль дороги)
-const MAP_POINTS = (() => {
-  const pts = [];
-  for (let i = 0; i < 50; i++) {
-    const t = i / 49; // 0 = низ (Бэг-Энд), 1 = верх (Переправа)
-    const y = 94 - t * 86; // от 94% до 8%
-    const x = 50 + Math.sin(t * Math.PI * 5.2 + 0.6) * 26;
-    pts.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
-  }
-  return pts;
-})();
+// 10 точных точек строго вдоль дороги Шира (от Бэг-Энда до причала)
+const ROAD_POINTS = [
+  { x: 28, y: 92 }, // 1 - дорога у Бэг-Энда
+  { x: 56, y: 86 }, // 2 - развилка внизу
+  { x: 76, y: 78 }, // 3 - правый поворот у сена
+  { x: 73, y: 69 }, // 4 - подъём к мостику
+  { x: 54, y: 65 }, // 5 - через мост (свиток)
+  { x: 25, y: 60 }, // 6 - левый берег ручья
+  { x: 24, y: 49 }, // 7 - дорога мимо грядок
+  { x: 53, y: 43 }, // 8 - под Праздничным деревом
+  { x: 67, y: 32 }, // 9 - поворот у изгороди
+  { x: 46, y: 20 }  // 10 - выход к переправе (свиток)
+];
 
-// Генератор параметров для уровней 1..50
 function getLevelConfig(lvl) {
-  const cols = 7;
-  const rows = 7;
+  const cols = 7, rows = 7;
   const gemTypes = lvl <= 10 ? 5 : 6;
   const moves = Math.max(15, 24 - Math.floor(lvl / 7) + (lvl % 5 === 0 ? 3 : 0));
 
-  let goalType = "gems"; // gems | darkness | chains | drop
+  let goalType = "gems";
   let goalTarget = 14 + lvl * 2;
   let targetGem = (lvl - 1) % gemTypes;
 
-  if (lvl >= 21 && lvl <= 25 || (lvl > 30 && lvl % 4 === 1)) {
+  if ((lvl >= 21 && lvl <= 25) || (lvl > 30 && lvl % 4 === 1)) {
     goalType = "darkness";
     goalTarget = Math.min(20, 6 + Math.floor(lvl / 3));
-  } else if (lvl >= 31 && lvl <= 35 || (lvl > 35 && lvl % 4 === 2)) {
+  } else if ((lvl >= 31 && lvl <= 35) || (lvl > 35 && lvl % 4 === 2)) {
     goalType = "chains";
     goalTarget = Math.min(14, 4 + Math.floor((lvl - 25) / 3));
-  } else if (lvl >= 36 && lvl <= 40 || (lvl > 40 && lvl % 4 === 3)) {
+  } else if ((lvl >= 36 && lvl <= 40) || (lvl > 40 && lvl % 4 === 3)) {
     goalType = "drop";
     goalTarget = Math.min(5, 2 + Math.floor((lvl - 35) / 5));
   }
 
   return {
-    level: lvl,
-    cols,
-    rows,
-    gemTypes,
-    moves,
-    goalType,
-    goalTarget,
-    targetGem,
+    level: lvl, cols, rows, gemTypes, moves, goalType, goalTarget, targetGem,
     tutorial: TUTORIALS[lvl] || null,
     hasStory: Boolean(STORY_SCROLLS[lvl])
   };
