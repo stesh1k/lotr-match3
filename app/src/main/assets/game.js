@@ -10,7 +10,22 @@
 
   const gemImg = new Image();
   gemImg.src = "img/gems.jpg";
-  const GEM_COLORS = ["#f5c542", "#4cd964", "#5ac8fa", "#d8c8ff", "#70a1ff", "#ff5e3a"];
+  const GEM_COLORS = ["#f5c542", "#4cd964", "#5ac8fa", "#d8c8ff", "#ffffff", "#ff5e3a"];
+
+  const STAGE_MAPS = [
+    "img/map_shire.jpg",
+    "img/map_shire_2.jpg",
+    "img/map_shire_3.jpg",
+    "img/map_shire_4.jpg",
+    "img/map_shire_5.jpg"
+  ];
+  const STAGE_NAMES = [
+    "Хоббитон",
+    "Поля Мэггота",
+    "Переправа",
+    "Вековечный лес",
+    "Бри и Заветерь"
+  ];
 
   let cfg = null, grid = [], dark = [], chains = [];
   let movesLeft = 0, progress = 0, busy = false, selected = null, touchStart = null;
@@ -77,6 +92,9 @@
     const wrap = $("map-nodes");
     wrap.innerHTML = "";
     const startLvl = currentStage * 10 + 1;
+
+    document.querySelector(".map-img").src = STAGE_MAPS[currentStage];
+    document.querySelector(".title-badge").textContent = `Глава I: ${STAGE_NAMES[currentStage]}`;
     $("stage-label").textContent = `Этап ${currentStage + 1} (${startLvl}–${startLvl + 9})`;
     $("btn-stage-prev").disabled = currentStage === 0;
     $("btn-stage-next").disabled = currentStage === 4;
@@ -95,7 +113,7 @@
       wrap.appendChild(btn);
     });
   }
-    function openChronicles() {
+  function openChronicles() {
     const list = $("chronicles-list");
     list.innerHTML = "";
     Object.keys(STORY_SCROLLS).forEach(k => {
