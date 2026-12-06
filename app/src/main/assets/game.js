@@ -78,8 +78,24 @@
     wrap.innerHTML = "";
     const startLvl = currentStage * 10 + 1;
     $("stage-label").textContent = `Этап ${currentStage + 1} (${startLvl}–${startLvl + 9})`;
-    $("btn-stage-prev
-  function openChronicles() {
+    $("btn-stage-prev").disabled = currentStage === 0;
+    $("btn-stage-next").disabled = currentStage === 4;
+
+    ROAD_POINTS.forEach((pt, i) => {
+      const lvl = startLvl + i;
+      const btn = document.createElement("button");
+      const locked = lvl > save.unlocked;
+      const current = lvl === save.unlocked;
+      btn.className = "level-node" + (locked ? " locked" : "") + (current ? " current" : "") + (STORY_SCROLLS[lvl] ? " story-mark" : "");
+      btn.style.left = pt.x + "%";
+      btn.style.top = pt.y + "%";
+      const st = save.stars[lvl] || 0;
+      btn.innerHTML = `<span>${lvl}</span>` + (st ? `<span class="node-stars">${"★".repeat(st)}</span>` : "");
+      if (!locked) btn.onclick = () => startLevel(lvl);
+      wrap.appendChild(btn);
+    });
+  }
+    function openChronicles() {
     const list = $("chronicles-list");
     list.innerHTML = "";
     Object.keys(STORY_SCROLLS).forEach(k => {
