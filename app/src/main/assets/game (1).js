@@ -64,7 +64,13 @@
     if (timerId) { clearInterval(timerId); timerId = null; }
   }
 
-  // HTML-иконка из спрайт-листа icons.png (3x3) или gems.jpg (3x2)
+  function randomGemType() {
+    // Небольшой бонус к выпадению нужной фишки на уровнях сбора реликвий
+    const gemGoal = cfg?.goals?.find(g => g.type === "gems" && g.progress < g.target);
+    if (gemGoal && Math.random() < 0.14) return gemGoal.targetGem;
+    return Math.floor(Math.random() * cfg.gemTypes);
+  }
+
   function makeSpriteIconHTML(goal, big = false) {
     const cls = big ? "sprite-ico big" : "sprite-ico";
     if (goal.type === "gems") {
@@ -84,7 +90,6 @@
     return true;
   }
 
-  // Навигация этапов на карте
   const stageNav = document.createElement("div");
   stageNav.className = "stage-nav";
   stageNav.innerHTML = `
@@ -155,7 +160,9 @@
       }
       list.appendChild(item);
     });
-    $("btn-test-mode").textContent = save.testMode ? "🔓 Тест-режим ВКЛ" : "🔒 Тест-доступ";
+    $("pass-box").classList.add("hidden");
+    $("pass-err").classList.add("hidden");
+    $("btn-test-mode").textContent = save.testMode ? "🔓 Выкл. тест" : "🔒 Тест-доступ";
     modalChapters.classList.remove("hidden");
   }
 
@@ -167,14 +174,22 @@
       renderMap();
       return;
     }
-    const pwd = prompt("Введи пароль тест-доступа (10 символов):");
-    if (pwd && pwd.trim() === TEST_PASS) {
+    $("pass-input").value = "";
+    $("pass-err").classList.add("hidden");
+    $("pass-box").classList.remove("hidden");
+    $("pass-input").focus();
+  };
+
+  $("btn-pass-cancel").onclick = () => $("pass-box").classList.add("hidden");
+  $("btn-pass-ok").onclick = () => {
+    const val = $("pass-input").value.trim();
+    if (val === TEST_PASS) {
       save.testMode = true;
       persist();
       openChaptersModal();
       renderMap();
-    } else if (pwd !== null) {
-      alert("Неверный пароль!");
+    } else {
+      $("pass-err").classList.remove("hidden");
     }
   };
 
@@ -324,7 +339,7 @@
         if (rocks[r][c] || crates[r][c] || ice[r][c] || grid[r][c]?.sp === "drop") continue;
         let t;
         do {
-          t = Math.floor(Math.random() * cfg.gemTypes);
+          t = randomGemType();
         } while (
           (c >= 2 && grid[r][c-1]?.t === t && grid[r][c-2]?.t === t) ||
           (r >= 2 && grid[r-1][c]?.t === t && grid[r-2][c]?.t === t)
@@ -711,7 +726,7 @@
             g.oy = -dy;
             falling.push({ g, startOy: -dy });
           } else {
-            const g = makeGem(Math.floor(Math.random() * cfg.gemTypes));
+            const g = makeGem(randomGemType());
             const dy = (r + 1) * cellSize;
             g.oy = -dy; grid[r][c] = g;
             falling.push({ g, startOy: -dy });

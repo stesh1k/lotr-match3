@@ -105,7 +105,7 @@ function getLevelConfig(lvl) {
   const isDual = ch.id >= 2 && lvl % 9 === 0;
   const isTimedOnly = !isDual && ((ch.id <= 2 && lvl >= 10 && lvl % 5 === 0) || (ch.id >= 3 && lvl % 4 === 0));
   const timeLimit = (isTimedOnly || isDual) ? Math.max(32, 62 - ch.id * 5 - (lvl % 7)) : 0;
-  const moves = isTimedOnly ? 0 : Math.max(10, 19 - ch.id * 2 - Math.floor((lvl % 25) / 8));
+  const moves = isTimedOnly ? 0 : Math.max(12, 20 - ch.id * 2 - Math.floor((lvl % 25) / 10));
 
   // Сколько заданий: строго по нарастающей
   let goalCount = 1;
@@ -133,8 +133,8 @@ function getLevelConfig(lvl) {
 
     let target = 12;
     let targetGem = (lvl + i) % gemTypes;
-    if (pick === "gems") target = 14 + ch.id * 4 + (lvl % 10);
-    else if (pick === "score") target = 1200 + ch.id * 600 + (lvl % 15) * 80;
+    if (pick === "gems") target = 10 + ch.id * 3 + (lvl % 5); // на 8-м уровне: 13 клинков за 20 ходов
+    else if (pick === "score") target = 1100 + ch.id * 550 + (lvl % 12) * 80;
     else if (pick === "combos") target = Math.min(7, 2 + ch.id + (lvl % 3));
     else if (pick === "darkness") target = Math.min(20, 6 + ch.id * 3 + (lvl % 5));
     else if (pick === "chains") target = Math.min(16, 5 + ch.id * 2 + (lvl % 4));

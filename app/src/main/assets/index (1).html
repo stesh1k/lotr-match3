@@ -55,7 +55,7 @@
         <div class="ally-bar"><div id="fill-gandalf" class="ally-fill"></div></div>
       </button>
       <button class="ally-card" data-ally="merry">
-        <img src="img/ally_merry.jpg" onerror="this.style.display='none'" />
+        <img src="img/ally_merry_pippin.jpg" onerror="this.style.display='none'" />
         <span class="ally-name">Хоббиты</span>
         <div class="ally-bar"><div id="fill-merry" class="ally-fill"></div></div>
       </button>
@@ -82,6 +82,17 @@
     <div class="modal-card">
       <h3>Карта Средиземья</h3>
       <div id="chapters-list" class="chapters-list"></div>
+
+      <!-- Встроенное поле пароля (работает в Android WebView без prompt) -->
+      <div id="pass-box" class="pass-box hidden">
+        <input id="pass-input" type="password" maxlength="10" placeholder="Пароль (10 символов)" autocomplete="off" />
+        <div id="pass-err" class="pass-err hidden">Неверный пароль</div>
+        <div class="modal-actions">
+          <button id="btn-pass-cancel" class="btn-sec">Отмена</button>
+          <button id="btn-pass-ok" class="btn-pri">Открыть</button>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button id="btn-test-mode" class="btn-sec">🔒 Тест-доступ</button>
         <button id="btn-chapters-close" class="btn-pri">Закрыть</button>
