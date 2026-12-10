@@ -3,28 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Хроники Кольца — Шир</title>
+  <title>Хроники Кольца — Средиземье</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- ЭКРАН 1: КАРТА ШИРА (50 УРОВНЕЙ) -->
+  <!-- ЭКРАН 1: КАРТА ГЛАВЫ -->
   <div id="screen-map" class="screen active">
     <div class="map-header">
-      <div class="title-badge">Глава I: Шир</div>
+      <button id="btn-chapters" class="title-badge">Глава I: Шир ▾</button>
       <button id="btn-chronicles" class="gold-btn">📜 Свитки</button>
     </div>
     <div id="map-scroll" class="map-scroll">
       <div id="map-container" class="map-container">
-        <img src="img/map_shire.jpg" class="map-img" alt="Карта Шира">
+        <img id="map-img" src="img/map_shire.jpg" class="map-img" alt="Карта Средиземья">
         <div id="map-nodes" class="map-nodes"></div>
       </div>
+    </div>
+    <div class="stage-nav">
+      <button id="btn-stage-prev" class="stage-btn">◀</button>
+      <span id="stage-label" class="stage-label">Этап 1 (1–10)</span>
+      <button id="btn-stage-next" class="stage-btn">▶</button>
     </div>
   </div>
 
   <!-- ЭКРАН 2: ИГРОВОЕ ПОЛЕ -->
   <div id="screen-game" class="screen">
-    <img src="img/bg_shire.jpg" class="game-bg" alt="">
+    <img id="game-bg" src="img/bg_shire.jpg" class="game-bg" alt="">
     <div class="game-overlay"></div>
 
     <div class="hud">
@@ -34,12 +39,12 @@
         <span id="hud-level" class="hud-val">1</span>
       </div>
       <div class="hud-box">
-        <span class="hud-label">ХОДЫ</span>
-        <span id="hud-moves" class="hud-val">20</span>
+        <span id="hud-moves-label" class="hud-label">ХОДЫ</span>
+        <span id="hud-moves" class="hud-val">18</span>
       </div>
       <div class="hud-box target-box">
         <span id="hud-goal-label" class="hud-label">ЦЕЛЬ</span>
-        <span id="hud-goal-val" class="hud-val">0/15</span>
+        <span id="hud-goal-val" class="hud-val">0/18</span>
       </div>
     </div>
 
@@ -66,6 +71,19 @@
         <div class="ally-charge"><div class="ally-fill" id="fill-merry"></div></div>
         <span class="ally-name">Хоббиты</span>
       </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: КАРТА СРЕДИЗЕМЬЯ (ВЫБОР ГЛАВЫ) -->
+  <div id="modal-chapters" class="modal hidden">
+    <div class="scroll-card chapters-card">
+      <div class="scroll-sub">ПУТЬ ХРАНИТЕЛЯ • 1150 УРОВНЕЙ</div>
+      <h2 class="scroll-title">Карта Средиземья</h2>
+      <div id="chapters-list" class="chapters-list"></div>
+      <div class="scroll-actions">
+        <button id="btn-unlock-all" class="outline-btn small-btn">🔓 Открыть главы (тест)</button>
+        <button id="btn-chap-close" class="gold-btn">Закрыть</button>
+      </div>
     </div>
   </div>
 
@@ -99,7 +117,8 @@
   <!-- МОДАЛКА: СПИСОК СВИТКОВ -->
   <div id="modal-chronicles" class="modal hidden">
     <div class="scroll-card chronicles-card">
-      <h2 class="scroll-title">Хроники Шира</h2>
+      <h2 class="scroll-title">Хроники Средиземья</h2>
+      <div id="chron-tabs" class="chron-tabs"></div>
       <div id="chronicles-list" class="chronicles-list"></div>
       <button id="btn-chron-close" class="gold-btn">Закрыть</button>
     </div>

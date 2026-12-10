@@ -16,25 +16,22 @@ html, body {
   background: linear-gradient(180deg, rgba(16,12,8,0.92), rgba(16,12,8,0));
 }
 .title-badge {
-  background: rgba(30,22,12,0.88); border: 2px solid #d4a64a;
-  padding: 6px 14px; border-radius: 20px; font-weight: bold;
-  font-size: 15px; box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+  background: rgba(30,22,12,0.92); border: 2px solid #d4a64a; color: #ffe6a3;
+  padding: 7px 14px; border-radius: 20px; font-weight: bold; font-family: inherit;
+  font-size: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.65); cursor: pointer;
 }
-.map-scroll {
-  width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-.map-container { position: relative; width: 100%; }
-.map-img { width: 100%; display: block; }
+.map-scroll { width: 100%; height: 100%; overflow: hidden; }
+.map-container { position: relative; width: 100%; height: 100%; }
+.map-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .map-nodes { position: absolute; inset: 0; }
 
 .level-node {
   position: absolute; transform: translate(-50%, -50%);
-  width: 40px; height: 40px; border-radius: 50%;
+  width: 42px; height: 42px; border-radius: 50%;
   border: 2.5px solid #e6c26b; background: radial-gradient(circle at 30% 30%, #4b7c32, #223f15);
-  color: #fff; font-weight: bold; font-size: 14px;
+  color: #fff; font-weight: bold; font-size: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.65); cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.75); cursor: pointer; padding: 0;
 }
 .level-node.locked {
   background: radial-gradient(circle at 30% 30%, #4a453c, #25221d);
@@ -53,6 +50,21 @@ html, body {
   0%, 100% { transform: translate(-50%, -50%) scale(1); }
   50% { transform: translate(-50%, -50%) scale(1.14); }
 }
+
+.stage-nav {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 25; display: flex; align-items: center; gap: 10px;
+  background: rgba(24,18,10,0.92); border: 2px solid #d4a64a;
+  border-radius: 26px; padding: 6px 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.75);
+}
+.stage-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px solid #d4a64a; background: #2f2312;
+  color: #ffe6a3; font-size: 16px; font-weight: bold;
+}
+.stage-btn:disabled { opacity: 0.35; }
+.stage-label { font-size: 13px; font-weight: bold; color: #ffe6a3; white-space: nowrap; }
 
 /* ИГРА */
 .game-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
@@ -118,43 +130,44 @@ html, body {
   border: 1.5px solid #c7983e; border-radius: 20px;
   padding: 8px 14px; font-family: inherit; font-size: 13px;
 }
+.small-btn { font-size: 11.5px; padding: 6px 11px; }
 .modal {
   position: fixed; inset: 0; z-index: 50;
-  background: rgba(8,6,4,0.82); display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: rgba(8,6,4,0.84); display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .scroll-card {
-  width: 100%; max-width: 360px; max-height: 85vh; overflow-y: auto;
+  width: 100%; max-width: 370px; max-height: 86vh; overflow-y: auto;
   background: linear-gradient(180deg, #2e2315, #1b140b);
-  border: 2px solid #d4a64a; border-radius: 16px; padding: 20px 18px; text-align: center;
+  border: 2px solid #d4a64a; border-radius: 16px; padding: 18px 16px; text-align: center;
   box-shadow: 0 10px 30px rgba(0,0,0,0.85);
 }
-.scroll-sub { font-size: 11px; color: #d4a64a; letter-spacing: 1.5px; margin-bottom: 4px; }
+.scroll-sub { font-size: 11px; color: #d4a64a; letter-spacing: 1.3px; margin-bottom: 4px; }
 .scroll-title { margin: 0 0 12px; font-size: 20px; color: #ffe6a3; }
 .scroll-text { font-size: 14.5px; line-height: 1.5; margin: 0 0 14px; color: #efe2c4; }
-.scroll-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.scroll-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .stars-row { font-size: 32px; color: #ffd754; margin-bottom: 10px; }
-.chronicles-list { text-align: left; margin-bottom: 14px; max-height: 55vh; overflow-y: auto; }
-.chron-item {
-  border-bottom: 1px solid rgba(212,166,74,0.25); padding: 8px 0;
+
+/* ВЫБОР ГЛАВЫ */
+.chapters-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; text-align: left; }
+.chapter-item {
+  background: rgba(20,15,9,0.85); border: 1.5px solid #c7983e;
+  border-radius: 12px; padding: 10px 12px; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
+.chapter-item.active-chap { border-color: #ffe37a; background: rgba(65,47,20,0.85); }
+.chapter-item.locked { opacity: 0.48; border-color: #6b6150; cursor: default; }
+.chap-info h4 { margin: 0 0 2px; font-size: 14.5px; color: #ffe299; }
+.chap-info p { margin: 0; font-size: 11.5px; color: #d2c19e; }
+.chap-prog { font-size: 12px; font-weight: bold; color: #ffd754; white-space: nowrap; text-align: right; }
+
+/* СВИТКИ */
+.chron-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.chron-tab {
+  padding: 4px 11px; border-radius: 14px; border: 1px solid #c7983e;
+  background: rgba(20,15,9,0.8); color: #e5d2a8; font-family: inherit; font-size: 12px;
+}
+.chron-tab.active { background: #d4a64a; color: #221402; font-weight: bold; }
+.chronicles-list { text-align: left; margin-bottom: 14px; max-height: 50vh; overflow-y: auto; }
+.chron-item { border-bottom: 1px solid rgba(212,166,74,0.25); padding: 8px 0; }
 .chron-item h4 { margin: 0 0 4px; font-size: 14px; color: #ffd978; }
 .chron-item p { margin: 0; font-size: 12.5px; color: #dfd0ae; }
-/* Убираем чёрные полосы на карте и добавляем переключатель этапов */
-.map-scroll { overflow: hidden; }
-.map-container { width: 100%; height: 100%; }
-.map-img { width: 100%; height: 100%; object-fit: cover; }
-
-.stage-nav {
-  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-  z-index: 25; display: flex; align-items: center; gap: 10px;
-  background: rgba(24,18,10,0.92); border: 2px solid #d4a64a;
-  border-radius: 26px; padding: 6px 12px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.75);
-}
-.stage-btn {
-  width: 34px; height: 34px; border-radius: 50%;
-  border: 1.5px solid #d4a64a; background: #2f2312;
-  color: #ffe6a3; font-size: 16px; font-weight: bold;
-}
-.stage-btn:disabled { opacity: 0.35; }
-.stage-label { font-size: 13.5px; font-weight: bold; color: #ffe6a3; white-space: nowrap; }

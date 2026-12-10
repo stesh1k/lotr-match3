@@ -1,42 +1,47 @@
 (() => {
-  const SAVE_KEY = "lotr_shire_save_v1";
-  let save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{"unlocked":1,"stars":{}}');
+  const SAVE_KEY = "lotr_middle_earth_v2";
+  const LEGACY_KEY = "lotr_shire_save_v1";
+
+  let save = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+  if (!save) {
+    const old = JSON.parse(localStorage.getItem(LEGACY_KEY) || '{"unlocked":1,"stars":{}}');
+    save = { unlocked: old.unlocked || 1, stars: old.stars || {}, testAll: false };
+  }
   const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 
   const $ = id => document.getElementById(id);
   const screenMap = $("screen-map"), screenGame = $("screen-game");
   const canvas = $("game-canvas"), ctx = canvas.getContext("2d");
-  const modalStory = $("modal-story"), modalResult = $("modal-result"), modalChron = $("modal-chronicles");
+  const modalStory = $("modal-story"), modalResult = $("modal-result");
+  const modalChron = $("modal-chronicles"), modalChapters = $("modal-chapters");
 
   const gemImg = new Image();
   gemImg.src = "img/gems.jpg";
   const GEM_COLORS = ["#f5c542", "#4cd964", "#5ac8fa", "#d8c8ff", "#ffffff", "#ff5e3a"];
+  const GEM_NAMES = ["КОЛЬЦА", "ЛИСТЬЯ", "КЛИНКИ", "ФИАЛЫ", "ДРЕВА", "ОКО"];
 
-  const STAGE_MAPS = [
-    "img/map_shire.jpg",
-    "img/map_shire_2.jpg",
-    "img/map_shire_3.jpg",
-    "img/map_shire_4.jpg",
-    "img/map_shire_5.jpg"
-  ];
-  const STAGE_NAMES = [
-    "Хоббитон",
-    "Поля Мэггота",
-    "Переправа",
-    "Вековечный лес",
-    "Бри и Заветерь"
-  ];
-
-  let cfg = null, grid = [], dark = [], chains = [];
-  let movesLeft = 0, progress = 0, busy = false, selected = null, touchStart = null;
+  let cfg = null, grid = [], dark = [], chains = [], ice = [], activeMask = [];
+  let movesLeft = 0, timeLeft = 0, timerId = null;
+  let progress = 0, busy = false, selected = null, touchStart = null;
   let cellSize = 46, comboCount = 0;
-  let currentStage = Math.floor((save.unlocked - 1) / 10);
+
+  let currentChapter = getChapterForLevel(Math.min(save.unlocked, TOTAL_LEVELS));
+  let currentStage = Math.floor((Math.min(save.unlocked, TOTAL_LEVELS) - currentChapter.startLevel) / 10);
+  let chronTabChapter = currentChapter.id;
+
   const allyCharge = { sam: 0, gandalf: 0, merry: 0 };
   const ALLY_UNLOCK = { sam: 20, gandalf: 26, merry: 30 };
 
   const particles = [], rings = [], popups = [];
   const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
   const easeOutBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+
+  function setImgWithFallback(el, src, fallback) {
+    el.onerror = () => {
+      if (el.src && !el.src.endsWith(fallback)) el.src = fallback;
+    };
+    el.src = src;
+  }
 
   function animate(ms, onFrame) {
     return new Promise(resolve => {
@@ -76,33 +81,47 @@
     });
   }
 
-  const stageNav = document.createElement("div");
-  stageNav.className = "stage-nav";
-  stageNav.innerHTML = `
-    <button id="btn-stage-prev" class="stage-btn">◀</button>
-    <span id="stage-label" class="stage-label">Этап 1 (1–10)</span>
-    <button id="btn-stage-next" class="stage-btn">▶</button>
-  `;
-  screenMap.appendChild(stageNav);
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+  }
 
-  $("btn-stage-prev").onclick = () => { if (currentStage > 0) { currentStage--; renderMap(); } };
-  $("btn-stage-next").onclick = () => { if (currentStage < 4) { currentStage++; renderMap(); } };
+  function isLevelUnlocked(lvl) {
+    if (save.testAll) return true;
+    return lvl <= save.unlocked;
+  }
+
+  // === КАРТА ГЛАВЫ И ПЕРЕКЛЮЧАТЕЛЬ ЭТАПОВ ===
+  $("btn-stage-prev").onclick = () => {
+    if (currentStage > 0) { currentStage--; renderMap(); }
+  };
+  $("btn-stage-next").onclick = () => {
+    const maxStages = Math.ceil(currentChapter.count / 10);
+    if (currentStage < maxStages - 1) { currentStage++; renderMap(); }
+  };
 
   function renderMap() {
     const wrap = $("map-nodes");
     wrap.innerHTML = "";
-    const startLvl = currentStage * 10 + 1;
+    const maxStages = Math.ceil(currentChapter.count / 10);
+    if (currentStage >= maxStages) currentStage = 0;
 
-    document.querySelector(".map-img").src = STAGE_MAPS[currentStage];
-    document.querySelector(".title-badge").textContent = `Глава I: ${STAGE_NAMES[currentStage]}`;
-    $("stage-label").textContent = `Этап ${currentStage + 1} (${startLvl}–${startLvl + 9})`;
+    const startLvl = currentChapter.startLevel + currentStage * 10;
+    const endLvl = Math.min(currentChapter.startLevel + currentChapter.count - 1, startLvl + 9);
+
+    const mapSrc = (currentChapter.stageMaps && currentChapter.stageMaps[currentStage]) || currentChapter.mapImg;
+    setImgWithFallback($("map-img"), mapSrc, "img/map_shire.jpg");
+
+    const subName = (currentChapter.stageNames && currentChapter.stageNames[currentStage]) || currentChapter.name;
+    $("btn-chapters").textContent = `Глава ${currentChapter.roman}: ${subName} ▾`;
+    $("stage-label").textContent = `Этап ${currentStage + 1}/${maxStages} (${startLvl}–${endLvl})`;
     $("btn-stage-prev").disabled = currentStage === 0;
-    $("btn-stage-next").disabled = currentStage === 4;
+    $("btn-stage-next").disabled = currentStage >= maxStages - 1;
 
     ROAD_POINTS.forEach((pt, i) => {
       const lvl = startLvl + i;
+      if (lvl > endLvl) return;
       const btn = document.createElement("button");
-      const locked = lvl > save.unlocked;
+      const locked = !isLevelUnlocked(lvl);
       const current = lvl === save.unlocked;
       btn.className = "level-node" + (locked ? " locked" : "") + (current ? " current" : "") + (STORY_SCROLLS[lvl] ? " story-mark" : "");
       btn.style.left = pt.x + "%";
@@ -113,14 +132,78 @@
       wrap.appendChild(btn);
     });
   }
+
+  // === КАРТА СРЕДИЗЕМЬЯ (ВЫБОР ГЛАВЫ) ===
+  function openChaptersModal() {
+    const list = $("chapters-list");
+    list.innerHTML = "";
+    CHAPTERS.forEach(ch => {
+      const endLvl = ch.startLevel + ch.count - 1;
+      const unlocked = isLevelUnlocked(ch.startLevel);
+      let done = 0;
+      for (let l = ch.startLevel; l <= endLvl; l++) {
+        if (save.stars[l]) done++;
+      }
+
+      const item = document.createElement("div");
+      item.className = "chapter-item" + (ch.id === currentChapter.id ? " active-chap" : "") + (!unlocked ? " locked" : "");
+      item.innerHTML = `
+        <div class="chap-info">
+          <h4>Глава ${ch.roman}: ${ch.name} (${ch.count} ур.)</h4>
+          <p>${ch.subtitle}</p>
+          <p style="color:#b89e68;margin-top:2px;">• ${ch.mechanicDesc}</p>
+        </div>
+        <div class="chap-prog">
+          <div>${unlocked ? "Открыто" : "🔒"}</div>
+          <div>${done}/${ch.count}</div>
+        </div>
+      `;
+      if (unlocked) {
+        item.onclick = () => {
+          currentChapter = ch;
+          const targetLvl = (save.unlocked >= ch.startLevel && save.unlocked <= endLvl) ? save.unlocked : ch.startLevel;
+          currentStage = Math.floor((targetLvl - ch.startLevel) / 10);
+          modalChapters.classList.add("hidden");
+          renderMap();
+        };
+      }
+      list.appendChild(item);
+    });
+    $("btn-unlock-all").textContent = save.testAll ? "✅ Все главы открыты" : "🔓 Открыть главы (тест)";
+    modalChapters.classList.remove("hidden");
+  }
+
+  $("btn-chapters").onclick = openChaptersModal;
+  $("btn-chap-close").onclick = () => modalChapters.classList.add("hidden");
+  $("btn-unlock-all").onclick = () => {
+    save.testAll = !save.testAll;
+    persist();
+    openChaptersModal();
+    renderMap();
+  };
+
+  // === СЮЖЕТНЫЕ СВИТКИ ===
   function openChronicles() {
+    const tabs = $("chron-tabs");
+    tabs.innerHTML = "";
+    CHAPTERS.forEach(ch => {
+      const b = document.createElement("button");
+      b.className = "chron-tab" + (ch.id === chronTabChapter ? " active" : "");
+      b.textContent = `Гл. ${ch.roman}`;
+      b.onclick = () => { chronTabChapter = ch.id; openChronicles(); };
+      tabs.appendChild(b);
+    });
+
+    const ch = CHAPTERS.find(c => c.id === chronTabChapter) || CHAPTERS[0];
+    const endLvl = ch.startLevel + ch.count - 1;
     const list = $("chronicles-list");
     list.innerHTML = "";
-    Object.keys(STORY_SCROLLS).forEach(k => {
-      const lvl = Number(k);
+
+    Object.keys(STORY_SCROLLS).map(Number).sort((a, b) => a - b).forEach(lvl => {
+      if (lvl < ch.startLevel || lvl > endLvl) return;
       const item = document.createElement("div");
       item.className = "chron-item";
-      if (lvl <= save.unlocked - 1 || save.stars[lvl]) {
+      if (lvl <= save.unlocked - 1 || save.stars[lvl] || save.testAll) {
         const s = STORY_SCROLLS[lvl];
         item.innerHTML = `<h4>Уровень ${lvl}: ${s.title}</h4><p>${s.short}</p>`;
       } else {
@@ -134,7 +217,8 @@
   function showStory(lvl, onClose) {
     const s = STORY_SCROLLS[lvl];
     if (!s) return onClose && onClose();
-    $("story-chapter").textContent = `УРОВЕНЬ ${lvl} — ХРОНИКИ ШИРА`;
+    const ch = getChapterForLevel(lvl);
+    $("story-chapter").textContent = `УРОВЕНЬ ${lvl} — ГЛАВА ${ch.roman}: ${ch.name.toUpperCase()}`;
     $("story-title").textContent = s.title;
     $("story-short").textContent = s.short;
     $("story-full").textContent = s.full;
@@ -151,9 +235,15 @@
     modalStory.classList.remove("hidden");
   }
 
+  // === ЗАПУСК УРОВНЯ ===
   function startLevel(lvl) {
+    stopTimer();
     cfg = getLevelConfig(lvl);
+    currentChapter = cfg.chapter;
+    setImgWithFallback($("game-bg"), cfg.chapter.bgImg, "img/bg_shire.jpg");
+
     movesLeft = cfg.moves;
+    timeLeft = cfg.timeLimit;
     progress = 0; busy = false; selected = null; comboCount = 0;
     particles.length = rings.length = popups.length = 0;
     allyCharge.sam = allyCharge.gandalf = allyCharge.merry = 0;
@@ -173,41 +263,82 @@
     initBoard();
     updateHUD();
     updateAlliesUI();
+
+    if (cfg.timeLimit > 0) {
+      timerId = setInterval(() => {
+        if (!screenGame.classList.contains("active")) return stopTimer();
+        timeLeft--;
+        updateHUD();
+        if (timeLeft <= 0) {
+          stopTimer();
+          checkEnd(true);
+        }
+      }, 1000);
+    }
   }
 
   function makeGem(t, sp = null) {
     return { t, sp, ox: 0, oy: 0, scale: 1, alpha: 1 };
   }
 
+  function isCellOpen(r, c) {
+    return r >= 0 && r < cfg.rows && c >= 0 && c < cfg.cols && activeMask[r][c] === 1;
+  }
+
   function initBoard() {
+    activeMask = cfg.mask
+      ? cfg.mask.map(row => [...row])
+      : Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(1));
+
     grid = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(null));
-    dark = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(false));
+    dark = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(0));
     chains = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(false));
+    ice = Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(false));
 
-    for (let r = 0; r < cfg.rows; r++) {
-      for (let c = 0; c < cfg.cols; c++) {
-        let t;
-        do {
-          t = Math.floor(Math.random() * cfg.gemTypes);
-        } while (
-          (c >= 2 && grid[r][c-1].t === t && grid[r][c-2].t === t) ||
-          (r >= 2 && grid[r-1][c].t === t && grid[r-2][c].t === t)
-        );
-        const g = makeGem(t);
-        g.oy = -cellSize * (cfg.rows - r + 1) * 0.45;
-        grid[r][c] = g;
-      }
+    fillRandomGems();
+
+    if (cfg.goalType === "darkness") {
+      placeRandomMask(dark, cfg.goalTarget, cfg.doubleDark ? 2 : 1);
+    } else if (cfg.doubleDark) {
+      placeRandomMask(dark, Math.min(10, 4 + cfg.chapter.id), 2);
     }
 
-    if (cfg.goalType === "darkness") placeRandomMask(dark, cfg.goalTarget);
-    if (cfg.goalType === "chains") placeRandomMask(chains, cfg.goalTarget);
+    if (cfg.goalType === "chains") {
+      placeRandomMask(chains, cfg.goalTarget, true);
+    } else if (cfg.chapter.id >= 3 && cfg.level % 4 === 0) {
+      placeRandomMask(chains, Math.min(8, 3 + cfg.chapter.id), true);
+    }
+
+    if (cfg.goalType === "ice") {
+      placeRandomMask(ice, cfg.goalTarget, true);
+    } else if (cfg.chapter.id >= 2 && cfg.level % 5 === 2) {
+      placeRandomMask(ice, Math.min(8, 3 + cfg.chapter.id), true);
+    }
+
     if (cfg.goalType === "drop") {
-      for (let i = 0; i < cfg.goalTarget; i++) {
-        grid[0][(i * 2 + 1) % cfg.cols] = makeGem(-1, "drop");
+      let placed = 0;
+      for (let i = 0; i < cfg.cols && placed < cfg.goalTarget; i++) {
+        const c = (i * 2 + 1) % cfg.cols;
+        for (let r = 0; r < cfg.rows; r++) {
+          if (isCellOpen(r, c)) {
+            grid[r][c] = makeGem(-1, "drop");
+            chains[r][c] = false;
+            ice[r][c] = false;
+            placed++;
+            break;
+          }
+        }
       }
     }
 
-    const starts = grid.map(row => row.map(g => g.oy));
+    if (!hasPossibleMoves()) fillRandomGems();
+
+    const starts = grid.map(row => row.map(g => {
+      if (!g) return 0;
+      const oy = -cellSize * 4 * Math.random() - cellSize;
+      g.oy = oy;
+      return oy;
+    }));
     animate(340, p => {
       const k = 1 - easeOutCubic(p);
       for (let r = 0; r < cfg.rows; r++)
@@ -216,14 +347,41 @@
     });
   }
 
-  function placeRandomMask(mask, count) {
-    let placed = 0;
-    while (placed < count) {
-      const r = 1 + Math.floor(Math.random() * (cfg.rows - 2));
-      const c = Math.floor(Math.random() * cfg.cols);
-      if (!mask[r][c]) { mask[r][c] = true; placed++; }
+  function fillRandomGems() {
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let c = 0; c < cfg.cols; c++) {
+        if (!isCellOpen(r, c)) { grid[r][c] = null; continue; }
+        if (grid[r][c]?.sp === "drop") continue;
+        let t, guard = 0;
+        do {
+          t = Math.floor(Math.random() * cfg.gemTypes);
+          guard++;
+        } while (
+          guard < 25 && (
+            (c >= 2 && grid[r][c-1]?.t === t && grid[r][c-2]?.t === t) ||
+            (r >= 2 && grid[r-1][c]?.t === t && grid[r-2][c]?.t === t)
+          )
+        );
+        grid[r][c] = makeGem(t);
+      }
     }
   }
+
+  function placeRandomMask(mask, count, val) {
+    let placed = 0, tries = 0;
+    while (placed < count && tries < 300) {
+      tries++;
+      const r = Math.floor(Math.random() * cfg.rows);
+      const c = Math.floor(Math.random() * cfg.cols);
+      if (!isCellOpen(r, c) || grid[r][c]?.sp === "drop") continue;
+      if (!mask[r][c]) {
+        mask[r][c] = val;
+        placed++;
+      }
+    }
+  }
+
+  // === РЕНДЕР 60 FPS ===
   function renderLoop(now) {
     if (screenGame.classList.contains("active") && cfg) {
       draw(now || 0);
@@ -236,18 +394,34 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const pulse = 1 + Math.sin(now / 180) * 0.06;
 
+    // 1. Клетки поля и каменные завалы
     for (let r = 0; r < cfg.rows; r++) {
       for (let c = 0; c < cfg.cols; c++) {
         const x = c * cellSize, y = r * cellSize;
-        ctx.fillStyle = dark[r][c] ? "rgba(45,12,60,0.86)" : ((r + c) % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.14)");
+        if (!isCellOpen(r, c)) {
+          ctx.fillStyle = "rgba(42,38,34,0.88)";
+          ctx.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+          ctx.strokeStyle = "#5c5346";
+          ctx.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+          continue;
+        }
+        const dLvl = dark[r][c];
+        ctx.fillStyle = dLvl === 2
+          ? "rgba(88,18,125,0.9)"
+          : dLvl === 1
+          ? "rgba(45,12,60,0.86)"
+          : ((r + c) % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.14)");
         ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-        if (dark[r][c]) {
-          ctx.strokeStyle = "#b56bff";
+        if (dLvl > 0) {
+          ctx.strokeStyle = dLvl === 2 ? "#e879f9" : "#a855f7";
+          ctx.lineWidth = dLvl === 2 ? 2 : 1;
           ctx.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+          ctx.lineWidth = 1;
         }
       }
     }
 
+    // 2. Фишки, лёд и цепи
     for (let r = 0; r < cfg.rows; r++) {
       for (let c = 0; c < cfg.cols; c++) {
         const cell = grid[r][c];
@@ -271,6 +445,17 @@
         }
         ctx.restore();
 
+        // Лёд Карадраса
+        if (ice[r][c]) {
+          const x = c * cellSize, y = r * cellSize;
+          ctx.fillStyle = "rgba(147, 226, 255, 0.36)";
+          ctx.fillRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+          ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 2;
+          ctx.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+          ctx.lineWidth = 1;
+        }
+
+        // Цепи Назгулов
         if (chains[r][c]) {
           const x = c * cellSize, y = r * cellSize;
           ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3;
@@ -279,6 +464,7 @@
           ctx.moveTo(x + cellSize - 6, y + 6); ctx.lineTo(x + 6, y + cellSize - 6);
           ctx.stroke(); ctx.lineWidth = 1;
         }
+
         if (isSel) {
           ctx.strokeStyle = "#ffe37a"; ctx.lineWidth = 3;
           ctx.strokeRect(c * cellSize + 3, r * cellSize + 3, cellSize - 6, cellSize - 6);
@@ -287,6 +473,7 @@
       }
     }
 
+    // 3. Ударные волны
     for (let i = rings.length - 1; i >= 0; i--) {
       const rg = rings[i];
       rg.life -= 0.05;
@@ -299,6 +486,7 @@
       ctx.restore();
     }
 
+    // 4. Частицы
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
       pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.14;
@@ -311,6 +499,7 @@
       ctx.restore();
     }
 
+    // 5. Всплывающий текст
     for (let i = popups.length - 1; i >= 0; i--) {
       const pp = popups[i];
       pp.y -= 0.9; pp.life -= 0.024;
@@ -349,18 +538,24 @@
       ctx.fillText(cell.sp === "line" ? "⚡" : cell.sp === "bomb" ? "💥" : "✦", 0, 0);
     }
   }
+
+  // === СВАЙПЫ И ЛОГИКА ===
+  function canMoveCell(r, c) {
+    return isCellOpen(r, c) && grid[r][c] && !chains[r][c] && !ice[r][c];
+  }
+
   function getCellFromEvent(e) {
     const rect = canvas.getBoundingClientRect();
     const p = e.touches ? e.touches[0] : e;
     const c = Math.floor((p.clientX - rect.left) / cellSize);
     const r = Math.floor((p.clientY - rect.top) / cellSize);
-    return (r >= 0 && r < cfg.rows && c >= 0 && c < cfg.cols) ? { r, c } : null;
+    return isCellOpen(r, c) ? { r, c } : null;
   }
 
   canvas.addEventListener("pointerdown", e => {
     if (busy) return;
     const pos = getCellFromEvent(e);
-    if (!pos || chains[pos.r][pos.c]) return;
+    if (!pos || !canMoveCell(pos.r, pos.c)) return;
     touchStart = { x: e.clientX, y: e.clientY, pos };
     if (selected && Math.abs(selected.r - pos.r) + Math.abs(selected.c - pos.c) === 1) {
       const prev = selected; selected = null;
@@ -378,8 +573,11 @@
     const nr = r + (Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0);
     const nc = c + (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0);
     touchStart = null; selected = null;
-    if (nr >= 0 && nr < cfg.rows && nc >= 0 && nc < cfg.cols) trySwap({ r, c }, { r: nr, c: nc });
+    if (canMoveCell(nr, nc)) trySwap({ r, c }, { r: nr, c: nc });
   });
+
+  canvas.addEventListener("pointerup", () => { touchStart = null; });
+  canvas.addEventListener("pointercancel", () => { touchStart = null; });
 
   async function animateSwap(a, b) {
     const ca = grid[a.r][a.c], cb = grid[b.r][b.c];
@@ -394,7 +592,7 @@
   }
 
   async function trySwap(a, b) {
-    if (chains[a.r][a.c] || chains[b.r][b.c]) return;
+    if (!canMoveCell(a.r, a.c) || !canMoveCell(b.r, b.c)) return;
     busy = true; comboCount = 0;
     await animateSwap(a, b);
     [grid[a.r][a.c], grid[b.r][b.c]] = [grid[b.r][b.c], grid[a.r][a.c]];
@@ -404,7 +602,8 @@
     const colorSwap = (ca?.sp === "color" && cb?.sp !== "drop") || (cb?.sp === "color" && ca?.sp !== "drop");
 
     if (comboBonus || colorSwap) {
-      movesLeft--;
+      if (!cfg.timeLimit) movesLeft--;
+      if (cfg.goalType === "combos") progress++;
       spawnRing(a.r, a.c, "#ffe37a", cellSize * 3);
       if (comboBonus) blastArea(a.r, a.c, 2);
       else {
@@ -425,7 +624,7 @@
       return;
     }
 
-    movesLeft--;
+    if (!cfg.timeLimit) movesLeft--;
     await processMatches(matches);
     await settleBoard();
     checkEnd();
@@ -434,28 +633,101 @@
   function findMatches() {
     const sets = [];
     for (let r = 0; r < cfg.rows; r++) {
-      let run = [{ r, c: 0 }];
-      for (let c = 1; c <= cfg.cols; c++) {
-        const prev = grid[r][c - 1], cur = c < cfg.cols ? grid[r][c] : null;
-        if (cur && prev && cur.t >= 0 && cur.t === prev.t) run.push({ r, c });
-        else { if (run.length >= 3) sets.push(run); run = [{ r, c }]; }
+      let run = [];
+      for (let c = 0; c <= cfg.cols; c++) {
+        const cur = c < cfg.cols ? grid[r][c] : null;
+        if (cur && cur.t >= 0 && (!run.length || cur.t === grid[run[0].r][run[0].c].t)) {
+          run.push({ r, c });
+        } else {
+          if (run.length >= 3) sets.push(run);
+          run = cur && cur.t >= 0 ? [{ r, c }] : [];
+        }
       }
     }
     for (let c = 0; c < cfg.cols; c++) {
-      let run = [{ r: 0, c }];
-      for (let r = 1; r <= cfg.rows; r++) {
-        const prev = grid[r - 1][c], cur = r < cfg.rows ? grid[r][c] : null;
-        if (cur && prev && cur.t >= 0 && cur.t === prev.t) run.push({ r, c });
-        else { if (run.length >= 3) sets.push(run); run = [{ r, c }]; }
+      let run = [];
+      for (let r = 0; r <= cfg.rows; r++) {
+        const cur = r < cfg.rows ? grid[r][c] : null;
+        if (cur && cur.t >= 0 && (!run.length || cur.t === grid[run[0].r][run[0].c].t)) {
+          run.push({ r, c });
+        } else {
+          if (run.length >= 3) sets.push(run);
+          run = cur && cur.t >= 0 ? [{ r, c }] : [];
+        }
       }
     }
     return sets;
   }
+
+  function hasPossibleMoves() {
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let c = 0; c < cfg.cols; c++) {
+        if (!canMoveCell(r, c) || grid[r][c].sp === "drop") continue;
+        const a = grid[r][c];
+        for (const [dr, dc] of [[0, 1], [1, 0]]) {
+          const nr = r + dr, nc = c + dc;
+          if (!canMoveCell(nr, nc) || grid[nr][nc].sp === "drop") continue;
+          const b = grid[nr][nc];
+          if (a.sp === "color" || b.sp === "color" || (a.sp && b.sp)) return true;
+          [grid[r][c], grid[nr][nc]] = [b, a];
+          const ok = findMatches().length > 0;
+          [grid[r][c], grid[nr][nc]] = [a, b];
+          if (ok) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  async function shuffleBoard() {
+    spawnPopup(Math.floor(cfg.rows / 2), Math.floor(cfg.cols / 2), "Нет ходов! Сброс...", "#ffd95e");
+    await animate(260, p => {
+      const s = 1 - p * 0.85;
+      for (let r = 0; r < cfg.rows; r++)
+        for (let c = 0; c < cfg.cols; c++)
+          if (grid[r][c] && grid[r][c].sp !== "drop") grid[r][c].scale = s;
+    });
+    let tries = 0;
+    do {
+      fillRandomGems();
+      tries++;
+    } while (!hasPossibleMoves() && tries < 25);
+    await animate(260, p => {
+      const s = 0.15 + easeOutBack(p) * 0.85;
+      for (let r = 0; r < cfg.rows; r++)
+        for (let c = 0; c < cfg.cols; c++)
+          if (grid[r][c] && grid[r][c].sp !== "drop") grid[r][c].scale = s;
+    });
+    for (let r = 0; r < cfg.rows; r++)
+      for (let c = 0; c < cfg.cols; c++)
+        if (grid[r][c]) grid[r][c].scale = 1;
+  }
+
   async function processMatches(sets) {
     comboCount++;
     const toClear = new Set(), spawns = [];
+    const cellCount = {};
+
     sets.forEach(run => {
-      run.forEach(p => toClear.add(`${p.r},${p.c}`));
+      run.forEach(p => {
+        const k = `${p.r},${p.c}`;
+        toClear.add(k);
+        cellCount[k] = (cellCount[k] || 0) + 1;
+      });
+    });
+
+    // Пересечения Г или Т -> Бомба 3x3
+    const cornerKeys = new Set();
+    Object.keys(cellCount).forEach(k => {
+      if (cellCount[k] >= 2) {
+        cornerKeys.add(k);
+        const [r, c] = k.split(",").map(Number);
+        spawns.push({ r, c, t: grid[r][c].t, sp: "bomb" });
+      }
+    });
+
+    sets.forEach(run => {
+      if (run.some(p => cornerKeys.has(`${p.r},${p.c}`))) return;
       const mid = run[Math.floor(run.length / 2)];
       if (run.length >= 5) spawns.push({ r: mid.r, c: mid.c, t: grid[mid.r][mid.c].t, sp: "color" });
       else if (run.length === 4) spawns.push({ r: mid.r, c: mid.c, t: grid[mid.r][mid.c].t, sp: "line" });
@@ -466,17 +738,41 @@
       spawnPopup(cells[0][0], cells[0][1], `Комбо x${comboCount}!`, "#ffd95e");
     }
 
+    // Соседний лёд тоже тает от совпадения рядом
+    const meltIce = new Set();
+    cells.forEach(([r, c]) => {
+      [[0,1],[0,-1],[1,0],[-1,0]].forEach(([dr, dc]) => {
+        const nr = r + dr, nc = c + dc;
+        if (isCellOpen(nr, nc) && ice[nr][nc]) meltIce.add(`${nr},${nc}`);
+      });
+    });
+
     await animate(170, p => {
       const s = 1 - easeOutCubic(p);
       cells.forEach(([r, c]) => {
-        if (grid[r][c] && !chains[r][c]) { grid[r][c].scale = Math.max(0.05, s); grid[r][c].alpha = s; }
+        if (grid[r][c] && !chains[r][c] && !ice[r][c]) {
+          grid[r][c].scale = Math.max(0.05, s);
+          grid[r][c].alpha = s;
+        }
       });
     });
 
     cells.forEach(([r, c]) => clearCell(r, c));
+    meltIce.forEach(k => {
+      const [r, c] = k.split(",").map(Number);
+      if (ice[r][c]) {
+        ice[r][c] = false;
+        spawnParticles(r, c, "#bae6fd", 10);
+        if (cfg.goalType === "ice") progress++;
+      }
+    });
+
     spawns.forEach(s => {
-      grid[s.r][s.c] = makeGem(s.t, s.sp);
-      spawnRing(s.r, s.c, "#ffe37a", cellSize * 1.4);
+      if (!chains[s.r][s.c] && !ice[s.r][s.c]) {
+        grid[s.r][s.c] = makeGem(s.t, s.sp);
+        spawnRing(s.r, s.c, "#ffe37a", cellSize * 1.4);
+        if (cfg.goalType === "combos") progress++;
+      }
     });
 
     chargeAllies(cells.length * 6);
@@ -484,8 +780,18 @@
   }
 
   function clearCell(r, c) {
+    if (!isCellOpen(r, c)) return;
     const cell = grid[r][c];
     if (!cell || cell.sp === "drop") return;
+
+    if (ice[r][c]) {
+      ice[r][c] = false;
+      cell.scale = 1; cell.alpha = 1;
+      spawnParticles(r, c, "#bae6fd", 12);
+      if (cfg.goalType === "ice") progress++;
+      return;
+    }
+
     if (chains[r][c]) {
       chains[r][c] = false;
       cell.scale = 1; cell.alpha = 1;
@@ -493,16 +799,19 @@
       if (cfg.goalType === "chains") progress++;
       return;
     }
-    if (dark[r][c]) {
-      dark[r][c] = false;
+
+    if (dark[r][c] > 0) {
+      dark[r][c]--;
       spawnParticles(r, c, "#c084fc", 10);
-      if (cfg.goalType === "darkness") progress++;
+      if (dark[r][c] === 0 && cfg.goalType === "darkness") progress++;
     }
+
     if (cfg.goalType === "gems" && cell.t === cfg.targetGem) progress++;
 
     spawnParticles(r, c, GEM_COLORS[cell.t] || "#ffe37a", 8);
     const sp = cell.sp;
     grid[r][c] = null;
+
     if (sp === "line") {
       spawnRing(r, c, "#5ac8fa", cellSize * 3.2);
       for (let i = 0; i < cfg.cols; i++) clearCell(r, i);
@@ -528,24 +837,32 @@
     while (true) {
       const falling = [];
       for (let c = 0; c < cfg.cols; c++) {
-        let wr = cfg.rows - 1;
-        for (let r = cfg.rows - 1; r >= 0; r--) {
+        const openRows = [];
+        for (let r = 0; r < cfg.rows; r++) {
+          if (isCellOpen(r, c)) openRows.push(r);
+        }
+        let wi = openRows.length - 1;
+        for (let i = openRows.length - 1; i >= 0; i--) {
+          const r = openRows[i];
           if (grid[r][c]) {
-            if (wr !== r) {
+            const targetR = openRows[wi];
+            if (targetR !== r) {
               const g = grid[r][c];
-              const dy = (wr - r) * cellSize;
-              grid[wr][c] = g; grid[r][c] = null;
+              const dy = (targetR - r) * cellSize;
+              grid[targetR][c] = g;
+              grid[r][c] = null;
               g.oy = -dy;
               falling.push({ g, startOy: -dy });
             }
-            wr--;
+            wi--;
           }
         }
-        for (let r = wr; r >= 0; r--) {
+        for (let i = wi; i >= 0; i--) {
+          const targetR = openRows[i];
           const g = makeGem(Math.floor(Math.random() * cfg.gemTypes));
-          const dy = (wr + 1) * cellSize + (wr - r) * 10;
+          const dy = (wi + 1) * cellSize + (wi - i) * 10;
           g.oy = -dy;
-          grid[r][c] = g;
+          grid[targetR][c] = g;
           falling.push({ g, startOy: -dy });
         }
       }
@@ -560,9 +877,13 @@
 
       if (cfg.goalType === "drop") {
         for (let c = 0; c < cfg.cols; c++) {
-          if (grid[cfg.rows - 1][c]?.sp === "drop") {
-            spawnParticles(cfg.rows - 1, c, "#ffd754", 16);
-            grid[cfg.rows - 1][c] = null;
+          let bottomR = -1;
+          for (let r = cfg.rows - 1; r >= 0; r--) {
+            if (isCellOpen(r, c)) { bottomR = r; break; }
+          }
+          if (bottomR >= 0 && grid[bottomR][c]?.sp === "drop") {
+            spawnParticles(bottomR, c, "#ffd754", 16);
+            grid[bottomR][c] = null;
             progress++;
           }
         }
@@ -573,8 +894,14 @@
       if (!next.length) break;
       await processMatches(next);
     }
+
+    if (progress < cfg.goalTarget && (cfg.timeLimit ? timeLeft > 0 : movesLeft > 0) && !hasPossibleMoves()) {
+      await shuffleBoard();
+    }
     busy = false;
   }
+
+  // === СОЮЗНИКИ ===
   function chargeAllies(amount) {
     Object.keys(allyCharge).forEach(k => {
       if (cfg.level >= ALLY_UNLOCK[k]) allyCharge[k] = Math.min(100, allyCharge[k] + amount);
@@ -599,8 +926,13 @@
       busy = true; allyCharge[k] = 0; updateAlliesUI();
       const midR = Math.floor(cfg.rows / 2), midC = Math.floor(cfg.cols / 2);
       if (k === "sam") {
-        movesLeft += 3;
-        spawnPopup(midR, midC, "+3 ХОДА!", "#4cd964");
+        if (cfg.timeLimit) {
+          timeLeft += 10;
+          spawnPopup(midR, midC, "+10 СЕК!", "#4cd964");
+        } else {
+          movesLeft += 3;
+          spawnPopup(midR, midC, "+3 ХОДА!", "#4cd964");
+        }
       } else if (k === "gandalf") {
         spawnRing(midR, midC, "#ffe37a", cellSize * 3.5);
         spawnPopup(midR, midC, "Удар посохом!", "#ffe37a");
@@ -615,40 +947,70 @@
     };
   });
 
+  // === HUD И ФИНАЛ ===
   function updateHUD() {
     $("hud-level").textContent = cfg.level;
-    $("hud-moves").textContent = movesLeft;
-    const names = { gems: "РЕЛИКВИИ", darkness: "ТЬМА", chains: "ЦЕПИ", drop: "КОРОНЫ" };
+    if (cfg.timeLimit > 0) {
+      $("hud-moves-label").textContent = "ВРЕМЯ";
+      $("hud-moves").textContent = `${Math.max(0, timeLeft)}с`;
+    } else {
+      $("hud-moves-label").textContent = "ХОДЫ";
+      $("hud-moves").textContent = movesLeft;
+    }
+    const names = {
+      gems: GEM_NAMES[cfg.targetGem] || "РЕЛИКВИИ",
+      darkness: "ТЬМА",
+      chains: "ЦЕПИ",
+      drop: "КОРОНЫ",
+      combos: "БОНУСЫ",
+      ice: "ЛЁД"
+    };
     $("hud-goal-label").textContent = names[cfg.goalType];
     $("hud-goal-val").textContent = `${Math.min(progress, cfg.goalTarget)}/${cfg.goalTarget}`;
   }
 
-  function checkEnd() {
+  function checkEnd(timeOut = false) {
     updateHUD();
     if (progress >= cfg.goalTarget) {
-      const st = movesLeft >= 8 ? 3 : movesLeft >= 4 ? 2 : 1;
+      stopTimer();
+      const left = cfg.timeLimit > 0 ? timeLeft : movesLeft;
+      const st = cfg.timeLimit > 0
+        ? (left >= 18 ? 3 : left >= 8 ? 2 : 1)
+        : (left >= 6 ? 3 : left >= 3 ? 2 : 1);
       save.stars[cfg.level] = Math.max(save.stars[cfg.level] || 0, st);
-      if (cfg.level >= save.unlocked && cfg.level < 50) save.unlocked = cfg.level + 1;
-      currentStage = Math.floor((save.unlocked - 1) / 10);
+      if (cfg.level >= save.unlocked && cfg.level < TOTAL_LEVELS) {
+        save.unlocked = cfg.level + 1;
+      }
+      const nextCh = getChapterForLevel(Math.min(cfg.level + 1, TOTAL_LEVELS));
+      currentChapter = nextCh;
+      currentStage = Math.floor((Math.min(cfg.level + 1, TOTAL_LEVELS) - nextCh.startLevel) / 10);
       persist();
 
+      const chEnd = cfg.chapter.startLevel + cfg.chapter.count - 1;
+      const isChapterFinal = cfg.level === chEnd;
+
       const openRes = () => {
-        $("result-title").textContent = "Победа!";
+        $("result-title").textContent = cfg.level === TOTAL_LEVELS ? "Средиземье спасено!" : "Победа!";
         $("result-stars").textContent = "★".repeat(st) + "☆".repeat(3 - st);
-        $("result-desc").textContent = cfg.level === 50 ? "Глава I «Шир» пройдена!" : `Уровень ${cfg.level} завершён.`;
-        $("btn-res-next").textContent = cfg.level < 50 ? "Следующий" : "На карту";
+        $("result-desc").textContent = isChapterFinal
+          ? `Глава ${cfg.chapter.roman} «${cfg.chapter.name}» пройдена!`
+          : `Уровень ${cfg.level} завершён.`;
+        $("btn-res-next").textContent = cfg.level < TOTAL_LEVELS ? "Следующий" : "На карту";
         $("btn-res-next").onclick = () => {
           modalResult.classList.add("hidden");
-          if (cfg.level < 50) startLevel(cfg.level + 1); else goMap();
+          if (cfg.level < TOTAL_LEVELS) startLevel(cfg.level + 1);
+          else goMap();
         };
         modalResult.classList.remove("hidden");
       };
       if (cfg.hasStory) showStory(cfg.level, openRes);
       else openRes();
-    } else if (movesLeft <= 0) {
-      $("result-title").textContent = "Ходы закончились";
+    } else if (timeOut || (!cfg.timeLimit && movesLeft <= 0)) {
+      stopTimer();
+      busy = true;
+      $("result-title").textContent = timeOut ? "Время вышло!" : "Ходы закончились";
       $("result-stars").textContent = "☆☆☆";
-      $("result-desc").textContent = "Попробуй ещё раз — Шир верит в тебя!";
+      $("result-desc").textContent = "Попробуй ещё раз — Средиземье верит в тебя!";
       $("btn-res-next").textContent = "Повторить";
       $("btn-res-next").onclick = () => {
         modalResult.classList.add("hidden");
@@ -659,6 +1021,7 @@
   }
 
   function goMap() {
+    stopTimer();
     modalResult.classList.add("hidden");
     screenGame.classList.remove("active");
     screenMap.classList.add("active");
@@ -669,7 +1032,11 @@
   $("btn-res-map").onclick = goMap;
   $("btn-chronicles").onclick = openChronicles;
   $("btn-chron-close").onclick = () => modalChron.classList.add("hidden");
-  window.onAndroidBack = () => { if (screenGame.classList.contains("active")) goMap(); };
+  window.onAndroidBack = () => {
+    if (!modalChapters.classList.contains("hidden")) modalChapters.classList.add("hidden");
+    else if (!modalChron.classList.contains("hidden")) modalChron.classList.add("hidden");
+    else if (screenGame.classList.contains("active")) goMap();
+  };
 
   renderMap();
 })();
