@@ -101,19 +101,25 @@ function getLevelConfig(lvl) {
     };
   }
 
-  // Таймер: с 10 уровня периодически, с 3 главы иногда двойное испытание (ходы + время)
-  const isDual = ch.id >= 2 && lvl % 9 === 0;
-  const isTimedOnly = !isDual && ((ch.id <= 2 && lvl >= 10 && lvl % 5 === 0) || (ch.id >= 3 && lvl % 4 === 0));
-  const timeLimit = (isTimedOnly || isDual) ? Math.max(32, 62 - ch.id * 5 - (lvl % 7)) : 0;
-  const moves = isTimedOnly ? 0 : Math.max(10, 19 - ch.id * 2 - Math.floor((lvl % 25) / 8));
-
-  // Сколько заданий: строго по нарастающей
+  // Сколько заданий: строго по нарастающей (1 -> 2 -> 3)
   let goalCount = 1;
   if (ch.id === 0 && lvl >= 18 && lvl % 3 === 0) goalCount = 2;
   else if (ch.id === 1 && lvl % 2 === 0) goalCount = 2;
   else if (ch.id === 2) goalCount = (lvl % 5 === 0) ? 3 : (lvl % 2 === 0 ? 2 : 1);
   else if (ch.id === 3) goalCount = (lvl % 3 === 0) ? 3 : 2;
   else if (ch.id === 4) goalCount = (lvl % 2 === 0) ? 3 : 2;
+
+  // Таймер: с 10 уровня периодически, с 3 главы иногда двойное испытание (ходы + время)
+  const isDual = ch.id >= 2 && lvl % 9 === 0;
+  const isTimedOnly = !isDual && ((ch.id <= 2 && lvl >= 10 && lvl % 5 === 0) || (ch.id >= 3 && lvl % 4 === 0));
+
+  // Баланс ходов и времени с учётом количества заданий
+  const goalTimeBonus = goalCount === 3 ? 20 : (goalCount === 2 ? 10 : 0);
+  const timeLimit = (isTimedOnly || isDual) ? Math.max(42, 60 - ch.id * 4 - (lvl % 6) + goalTimeBonus) : 0;
+
+  const goalMoveBonus = goalCount === 3 ? 4 : (goalCount === 2 ? 2 : 0);
+  const moves = isTimedOnly ? 0 : Math.max(14, 20 - ch.id * 1.5 - Math.floor((lvl % 25) / 10) + goalMoveBonus);
+  const movesRounded = Math.round(moves);
 
   // Доступный пул заданий по прогрессу
   const pool = ["gems", "score", "combos"];
@@ -124,6 +130,9 @@ function getLevelConfig(lvl) {
   if (lvl >= 151) pool.push("webs");
   if (lvl >= 351) pool.push("fire");
 
+  // Коэффициент уменьшения каждой цели, если их 2 или 3 сразу (чтобы не перегружать поле 7x7)
+  const scale = goalCount === 3 ? 0.56 : (goalCount === 2 ? 0.74 : 1.0);
+
   const goals = [];
   const used = new Set();
   for (let i = 0; i < goalCount; i++) {
@@ -131,18 +140,18 @@ function getLevelConfig(lvl) {
     if (used.has(pick)) continue;
     used.add(pick);
 
-    let target = 12;
+    let target = 10;
     let targetGem = (lvl + i) % gemTypes;
-    if (pick === "gems") target = 14 + ch.id * 4 + (lvl % 10);
-    else if (pick === "score") target = 1200 + ch.id * 600 + (lvl % 15) * 80;
-    else if (pick === "combos") target = Math.min(7, 2 + ch.id + (lvl % 3));
-    else if (pick === "darkness") target = Math.min(20, 6 + ch.id * 3 + (lvl % 5));
-    else if (pick === "chains") target = Math.min(16, 5 + ch.id * 2 + (lvl % 4));
-    else if (pick === "drop") target = Math.min(5, 2 + Math.floor(ch.id / 2));
-    else if (pick === "ice") target = Math.min(16, 5 + ch.id * 2 + (lvl % 4));
-    else if (pick === "crates") target = Math.min(12, 4 + ch.id * 2 + (lvl % 3));
-    else if (pick === "webs") target = Math.min(14, 5 + ch.id * 2 + (lvl % 4));
-    else if (pick === "fire") target = Math.min(14, 5 + ch.id * 2 + (lvl % 4));
+    if (pick === "gems") target = Math.max(8, Math.round((11 + ch.id * 2.5 + (lvl % 4)) * scale));
+    else if (pick === "score") target = Math.round(((1000 + ch.id * 420 + (lvl % 10) * 60) * scale) / 50) * 50;
+    else if (pick === "combos") target = Math.max(2, Math.min(5, Math.round((2 + ch.id * 0.7 + (lvl % 2)) * scale)));
+    else if (pick === "darkness") target = Math.max(4, Math.min(14, Math.round((6 + ch.id * 2 + (lvl % 4)) * scale)));
+    else if (pick === "chains") target = Math.max(4, Math.min(12, Math.round((5 + ch.id * 1.8 + (lvl % 3)) * scale)));
+    else if (pick === "drop") target = Math.max(2, Math.min(4, Math.round((2 + Math.floor(ch.id / 2)) * scale)));
+    else if (pick === "ice") target = Math.max(4, Math.min(12, Math.round((5 + ch.id * 1.8 + (lvl % 3)) * scale)));
+    else if (pick === "crates") target = Math.max(3, Math.min(10, Math.round((4 + ch.id * 1.5 + (lvl % 3)) * scale)));
+    else if (pick === "webs") target = Math.max(4, Math.min(11, Math.round((5 + ch.id * 1.6 + (lvl % 3)) * scale)));
+    else if (pick === "fire") target = Math.max(4, Math.min(11, Math.round((5 + ch.id * 1.6 + (lvl % 3)) * scale)));
 
     goals.push({ type: pick, target, targetGem });
   }
@@ -153,7 +162,7 @@ function getLevelConfig(lvl) {
 
   return {
     level: lvl, chapter: ch, cols, rows, gemTypes,
-    moves, timeLimit, hasRocks, rockMask, goals,
+    moves: movesRounded, timeLimit, hasRocks, rockMask, goals,
     hasStory: Boolean(STORY_SCROLLS[lvl])
   };
 }

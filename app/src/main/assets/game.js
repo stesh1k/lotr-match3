@@ -64,7 +64,13 @@
     if (timerId) { clearInterval(timerId); timerId = null; }
   }
 
-  // HTML-иконка из спрайт-листа icons.png (3x3) или gems.jpg (3x2)
+  function randomGemType() {
+    // Небольшой бонус к выпадению нужной фишки на уровнях сбора реликвий
+    const gemGoal = cfg?.goals?.find(g => g.type === "gems" && g.progress < g.target);
+    if (gemGoal && Math.random() < 0.14) return gemGoal.targetGem;
+    return Math.floor(Math.random() * cfg.gemTypes);
+  }
+
   function makeSpriteIconHTML(goal, big = false) {
     const cls = big ? "sprite-ico big" : "sprite-ico";
     if (goal.type === "gems") {
@@ -84,7 +90,6 @@
     return true;
   }
 
-  // Навигация этапов на карте
   const stageNav = document.createElement("div");
   stageNav.className = "stage-nav";
   stageNav.innerHTML = `
@@ -136,7 +141,48 @@
     });
   }
 
+  function ensurePassBox() {
+    let box = $("pass-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "pass-box";
+      box.className = "pass-box hidden";
+      box.style.cssText = "background:rgba(0,0,0,0.5);border:1.5px solid #d4af37;border-radius:12px;padding:10px;margin:10px 0;";
+      box.innerHTML = `
+        <input id="pass-input" type="text" maxlength="10" placeholder="Пароль (10 символов)" autocomplete="off"
+          style="width:100%;padding:9px 10px;border-radius:8px;border:1.5px solid #d4af37;background:#140d07;color:#ffe8a3;font-size:15px;text-align:center;letter-spacing:2px;user-select:text;-webkit-user-select:text;" />
+        <div id="pass-err" class="pass-err hidden" style="color:#ff6b6b;font-size:12px;margin-top:6px;">Неверный пароль</div>
+        <div class="modal-actions">
+          <button id="btn-pass-cancel" class="btn-sec">Отмена</button>
+          <button id="btn-pass-ok" class="btn-pri">Открыть</button>
+        </div>
+      `;
+      const card = modalChapters.querySelector(".modal-card");
+      const list = $("chapters-list");
+      card.insertBefore(box, list);
+    } else {
+      const inp = $("pass-input");
+      if (inp) inp.type = "text";
+    }
+    return box;
+  }
+
+  function submitTestPass() {
+    const inp = $("pass-input");
+    const val = (inp ? inp.value : "").trim().toUpperCase();
+    if (val === TEST_PASS) {
+      save.testMode = true;
+      persist();
+      openChaptersModal();
+      renderMap();
+    } else {
+      const err = $("pass-err");
+      if (err) err.classList.remove("hidden");
+    }
+  }
+
   function openChaptersModal() {
+    const box = ensurePassBox();
     const list = $("chapters-list");
     list.innerHTML = "";
     const maxU = maxUnlocked();
@@ -155,28 +201,35 @@
       }
       list.appendChild(item);
     });
-    $("btn-test-mode").textContent = save.testMode ? "🔓 Тест-режим ВКЛ" : "🔒 Тест-доступ";
+    box.classList.add("hidden");
+    if ($("pass-err")) $("pass-err").classList.add("hidden");
+    const testBtn = $("btn-test-mode") || $("btn-test-unlock");
+    if (testBtn) {
+      testBtn.textContent = save.testMode ? "🔓 Выкл. тест" : "🔒 Тест-доступ";
+      testBtn.onclick = () => {
+        if (save.testMode) {
+          save.testMode = false;
+          persist();
+          openChaptersModal();
+          renderMap();
+          return;
+        }
+        const b = ensurePassBox();
+        const inp = $("pass-input");
+        if (inp) {
+          inp.value = "";
+          inp.onkeydown = e => { if (e.key === "Enter") submitTestPass(); };
+        }
+        if ($("pass-err")) $("pass-err").classList.add("hidden");
+        b.classList.remove("hidden");
+        b.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (inp) inp.focus();
+      };
+    }
+    if ($("btn-pass-cancel")) $("btn-pass-cancel").onclick = () => box.classList.add("hidden");
+    if ($("btn-pass-ok")) $("btn-pass-ok").onclick = submitTestPass;
     modalChapters.classList.remove("hidden");
   }
-
-  $("btn-test-mode").onclick = () => {
-    if (save.testMode) {
-      save.testMode = false;
-      persist();
-      openChaptersModal();
-      renderMap();
-      return;
-    }
-    const pwd = prompt("Введи пароль тест-доступа (10 символов):");
-    if (pwd && pwd.trim() === TEST_PASS) {
-      save.testMode = true;
-      persist();
-      openChaptersModal();
-      renderMap();
-    } else if (pwd !== null) {
-      alert("Неверный пароль!");
-    }
-  };
 
   function showInfoModal(title, text, iconHTML, btnText, onClose) {
     timerPaused = true;
@@ -285,12 +338,12 @@
     fillRandomGems();
 
     cfg.goals.forEach(g => {
-      if (g.type === "darkness") placeMask(dark, g.target, cfg.chapter.id >= 2 ? 2 : 1);
-      if (g.type === "chains") placeMask(chains, g.target, true);
-      if (g.type === "ice") placeMask(ice, g.target, true, true);
-      if (g.type === "crates") placeMask(crates, g.target, true, true);
-      if (g.type === "webs") placeMask(webs, g.target, true);
-      if (g.type === "fire") placeMask(fire, g.target, true);
+      if (g.type === "darkness") g.target = placeMask(dark, g.target, cfg.chapter.id >= 2 ? 2 : 1);
+      if (g.type === "chains") g.target = placeMask(chains, g.target, true);
+      if (g.type === "ice") g.target = placeMask(ice, g.target, true, true);
+      if (g.type === "crates") g.target = placeMask(crates, g.target, true, true);
+      if (g.type === "webs") g.target = placeMask(webs, g.target, true);
+      if (g.type === "fire") g.target = placeMask(fire, g.target, true);
       if (g.type === "drop") {
         let placed = 0;
         for (let c = 0; c < C && placed < g.target; c++) {
@@ -300,6 +353,7 @@
             placed++;
           }
         }
+        g.target = placed;
       }
     });
 
@@ -324,7 +378,7 @@
         if (rocks[r][c] || crates[r][c] || ice[r][c] || grid[r][c]?.sp === "drop") continue;
         let t;
         do {
-          t = Math.floor(Math.random() * cfg.gemTypes);
+          t = randomGemType();
         } while (
           (c >= 2 && grid[r][c-1]?.t === t && grid[r][c-2]?.t === t) ||
           (r >= 2 && grid[r-1][c]?.t === t && grid[r-2][c]?.t === t)
@@ -345,6 +399,7 @@
       if (clearGem) grid[r][c] = null;
       placed++;
     }
+    return placed;
   }
 
   function renderLoop(now) {
@@ -711,7 +766,7 @@
             g.oy = -dy;
             falling.push({ g, startOy: -dy });
           } else {
-            const g = makeGem(Math.floor(Math.random() * cfg.gemTypes));
+            const g = makeGem(randomGemType());
             const dy = (r + 1) * cellSize;
             g.oy = -dy; grid[r][c] = g;
             falling.push({ g, startOy: -dy });
