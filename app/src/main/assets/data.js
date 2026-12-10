@@ -1,234 +1,173 @@
 const CHAPTERS = [
-  { id: 1, roman: "I",   name: "Шир",                 start: 1,   end: 50,   map: "img/map_shire.jpg",     bg: "img/bg_shire.jpg" },
-  { id: 2, roman: "II",  name: "Ривенделл и Мория",   start: 51,  end: 150,  map: "img/map_rivendell.jpg", bg: "img/bg_moria.jpg" },
-  { id: 3, roman: "III", name: "Лориэн и Рохан",      start: 151, end: 350,  map: "img/map_rohan.jpg",     bg: "img/bg_rohan.jpg" },
-  { id: 4, roman: "IV",  name: "Гондор",              start: 351, end: 650,  map: "img/map_gondor.jpg",    bg: "img/bg_gondor.jpg" },
-  { id: 5, roman: "V",   name: "Мордор",              start: 651, end: 1150, map: "img/map_mordor.jpg",    bg: "img/bg_mordor.jpg" }
-];
-
-const SHIRE_STAGE_MAPS = [
-  "img/map_shire.jpg", "img/map_shire_2.jpg", "img/map_shire_3.jpg",
-  "img/map_shire_4.jpg", "img/map_shire_5.jpg"
-];
-const SHIRE_STAGE_NAMES = [
-  "Хоббитон", "Поля Мэггота", "Переправа", "Вековечный лес", "Бри и Заветерь"
+  {
+    id: 0, name: "Глава I: Шир", start: 1, end: 50,
+    maps: ["img/map_shire.jpg", "img/map_shire_2.jpg", "img/map_shire_3.jpg", "img/map_shire_4.jpg", "img/map_shire_5.jpg"],
+    stageNames: ["Хоббитон", "Поля Мэггота", "Переправа", "Вековечный лес", "Бри и Заветерь"],
+    bg: "img/map_shire.jpg",
+    desc: "50 уровней. Разминка и первые испытания пути из Шира."
+  },
+  {
+    id: 1, name: "Глава II: Ривенделл и Мория", start: 51, end: 150,
+    maps: ["img/map_rivendell.jpg"],
+    stageNames: ["Тропы Ривенделла", "Перевал Карадрас", "Врата Мории", "Залы Казад-Дума"],
+    bg: "img/bg_moria.jpg",
+    desc: "100 уровней. Каменные завалы, лёд Карадраса и ящики орков."
+  },
+  {
+    id: 2, name: "Глава III: Лориэн и Рохан", start: 151, end: 350,
+    maps: ["img/map_rohan.jpg"],
+    stageNames: ["Золотой лес", "Равнины Рохана", "Хельмова Падь", "Изенгард"],
+    bg: "img/bg_rohan.jpg",
+    desc: "200 уровней. Двойная тьма, паутина и двойные испытания (ходы + время)."
+  },
+  {
+    id: 3, name: "Глава IV: Гондор", start: 351, end: 650,
+    maps: ["img/map_gondor.jpg"],
+    stageNames: ["Осгилиат", "Минас Тирит", "Пеленнорские поля", "Чёрные Врата"],
+    bg: "img/bg_gondor.jpg",
+    desc: "300 уровней. Жёсткий лимит ходов и комбинированные задания."
+  },
+  {
+    id: 4, name: "Глава V: Мордор", start: 651, end: 1150,
+    maps: ["img/map_mordor.jpg"],
+    stageNames: ["Кирит Унгол", "Равнина Горгорот", "Барад-Дур", "Роковая Гора"],
+    bg: "img/bg_mordor.jpg",
+    desc: "500 уровней. Огонь Ородруина и максимальная сложность до финала."
+  }
 ];
 
 const ROAD_POINTS = [
-  { x: 28, y: 92 }, { x: 56, y: 86 }, { x: 76, y: 78 }, { x: 73, y: 69 }, { x: 54, y: 65 },
-  { x: 25, y: 60 }, { x: 24, y: 49 }, { x: 53, y: 43 }, { x: 67, y: 32 }, { x: 46, y: 20 }
+  { x: 24, y: 84 }, { x: 46, y: 78 }, { x: 68, y: 72 }, { x: 56, y: 63 }, { x: 34, y: 56 },
+  { x: 28, y: 46 }, { x: 52, y: 40 }, { x: 72, y: 33 }, { x: 54, y: 24 }, { x: 38, y: 15 }
 ];
 
-// Гайды — показываются один раз, когда игрок впервые встречает новую механику или героя
-const GUIDES = {
-  gems: {
-    icon: "💍", title: "Сбор реликвий",
-    text: "Меняй соседние фишки местами, чтобы собрать 3 или более в ряд. Сверху указаны обязательные задания — без их выполнения уровень не пройти!"
-  },
-  combos: {
-    icon: "⚡", title: "Магические бонусы",
-    text: "4 в ряд создают «Жало» (⚡ очищает линию), уголок Г/Т — Бомбу (💥 взрыв 3×3), а 5 в ряд — «Сильмариль» (✦ убирает весь цвет). Свайпни два бонуса друг на друга для супер-взрыва!"
-  },
-  timer: {
-    icon: "⏳", title: "Уровень на время",
-    text: "Успей выполнить все задания до того, как истечёт таймер! На поздних уровнях могут быть ограничены одновременно и ходы, и время."
-  },
-  darkness: {
-    icon: "🌑", title: "Тьма под фишками",
-    text: "Собирай комбинации прямо поверх фиолетовых клеток, чтобы рассеять Тьму. В Главе III появится Двойная тьма — её нужно пробить дважды."
-  },
-  chains: {
-    icon: "⛓️", title: "Цепи Назгулов",
-    text: "Закованную фишку нельзя двигать. Собери ряд с её участием или взорви бонус рядом, чтобы разорвать цепи."
-  },
-  drop: {
-    icon: "👑", title: "Спуск Корон",
-    text: "Убирай фишки под золотыми коронами, чтобы опустить их до самой нижней открытой клетки столбца."
-  },
-  ice: {
-    icon: "❄️", title: "Лёд Карадраса",
-    text: "Ледяная корка сковывает фишки. Собирай комбинации в соседних клетках или бей бонусами, чтобы растопить лёд."
-  },
-  crates: {
-    icon: "📦", title: "Ящики орков",
-    text: "Деревянные ящики мешают фишкам падать вниз. Разбивай их совпадениями в соседних клетках или взрывами бонусов."
-  },
-  web: {
-    icon: "🕸️", title: "Паутина Шелоб",
-    text: "Липкая паутина не даёт сдвинуть фишку. Освободи её, собрав с ней ряд, либо взорви рядом."
-  },
-  fire: {
-    icon: "🔥", title: "Огонь Ородруина",
-    text: "Пылающие клетки нужно потушить: собирай ряды прямо на них или в соседних клетках."
-  },
-  score: {
-    icon: "⭐", title: "Очки доблести",
-    text: "Набери нужное количество очков! Каскады, комбо и взрывы бонусов приносят в разы больше очков."
-  },
-  stones: {
-    icon: "🪨", title: "Каменные завалы",
-    text: "Непробиваемые камни меняют форму поля. Обходи их и используй бонусы, чтобы добраться до дальних углов."
-  },
-  multi: {
-    icon: "🎯", title: "Комбинированные задания",
-    text: "Теперь на уровне сразу несколько обязательных целей! Выполни каждую из них (все плашки сверху должны стать зелёными)."
-  },
-  ally_sam: {
-    icon: "🌿", title: "Новый герой: Сэм",
-    text: "Заряжай героев комбинациями. Когда портрет Сэма засветится, нажми на него — он добавит +3 хода (или +10 секунд на таймере)!"
-  },
-  ally_gandalf: {
-    icon: "🧙", title: "Новый герой: Гэндальф",
-    text: "Гэндальф присоединился к отряду! Его удар посохом взрывает область 3×3 в центре поля и пробивает препятствия."
-  },
-  ally_merry: {
-    icon: "🎆", title: "Новые герои: Мерри и Пиппин",
-    text: "Хоббиты запускают фейерверк, который уничтожает все фишки случайного цвета на поле."
-  },
-  ally_aragorn: {
-    icon: "⚔️", title: "Новый герой: Арагорн",
-    text: "Король-следопыт с клинком Андурил! Его удар очищает крестом всю центральную строку и весь центральный столбец."
-  },
-  ally_legolas: {
-    icon: "🏹", title: "Новый герой: Леголас",
-    text: "Эльфийский лучник! Его залп из 5 стрел бьёт точно по клеткам с препятствиями и целями уровня."
-  },
-  ally_gimli: {
-    icon: "🪓", title: "Новый герой: Гимли",
-    text: "Могучий гном! Его удар секирой сносит сразу 2 случайные строки поля вместе со всеми препятствиями."
-  }
-};
-
 const STORY_SCROLLS = {
-  5:    { title: "День рождения Бильбо", short: "Бильбо исчезает прямо на празднике, оставив Кольцо Фродо.", full: "Сто одиннадцатый день рождения Бильбо гремел на весь Шир. Надев золотое кольцо, он растворился в воздухе и ушёл к эльфам." },
-  15:   { title: "Тень из прошлого", short: "Огонь очага проявляет на Кольце письмена Мордора.", full: "Гэндальф бросил Кольцо в пламя. На холодном золоте вспыхнули слова на Чёрном Наречии — это Единое Кольцо Саурона." },
-  25:   { title: "Выход из Хоббитона", short: "Фродо и Сэм покидают родные холмы, а на дороге появляется Чёрный Всадник.", full: "Под покровом сумерек хоббиты вышли в путь, впервые услышав леденящий топот копыт Назгула." },
-  35:   { title: "Баклендская переправа", short: "Прыжок на паром в последнюю секунду спасает от погони.", full: "Чёрная вода Брендивина отрезала путь преследователю, но дорога до Ривенделла только начиналась." },
-  50:   { title: "Заветерь (Амон Сул)", short: "Ночная атака Назгулов. Бродяжник отбивает их огнём — впереди Ривенделл!", full: "Глава I «Шир» пройдена! Впереди Ривенделл и древние копи Мории." },
-  75:   { title: "Совет Элронда", short: "В Ривенделле собирается Братство Кольца. Арагорн, Леголас и Гимли клянутся помочь.", full: "Девять хранителей выходят на юг, чтобы уничтожить Кольцо в пламени Роковой Горы." },
-  110:  { title: "Перевал Карадрас", short: "Злая буря и лёд преграждают путь — Братство спускается под горы.", full: "Снежный обвал заставил путников повернуть к Западным Вратам Мории." },
-  150:  { title: "Мост Кхазад-Дума", short: "Гэндальф преграждает путь Балрогу: «Ты не пройдёшь!»", full: "Глава II завершена! Братство выбирается из тьмы Мории к золотым лесам Лориэна." },
-  220:  { title: "Золотой лес Лориэна", short: "Владычица Галадриэль дарует путникам свет и силы перед войной.", full: "В тишине Карас Галадона хранители обретают передышку и эльфийские дары." },
-  350:  { title: "Битва при Хельмовой Пади", short: "На рассвете Рохиррим сокрушают орды Изенгарда!", full: "Глава III завершена! Сигнальные огни зовут на помощь Гондору." },
-  500:  { title: "Сигнальные огни Гондора", short: "Огни на вершинах Белых гор вспыхивают один за другим.", full: "Рохан отвечает на зов. Осада Белого Города Минас Тирита начинается." },
-  650:  { title: "Пеленнорские поля", short: "Тёмное войско разбито у стен Минас Тирита — путь к Мордору открыт.", full: "Глава IV завершена! Впереди мрачные земли Мордора." },
-  850:  { title: "Логово Шелоб", short: "Фродо и Сэм пробираются сквозь липкую паутину перевала Кирит Унгол.", full: "Свет фиала Галадриэли разгоняет тьму в логове гигантской паучихи." },
-  1000: { title: "Чёрные Врата", short: "Арагорн ведёт армию к Мораннону, чтобы отвлечь Око Саурона.", full: "Последний бой у Чёрных Врат даёт Хранителю шанс дойти до Роковой Горы." },
-  1150: { title: "Роковая Гора", short: "Единое Кольцо повержено в пламя Ородруина! Средиземье свободно!", full: "Великий поход завершён. Башня Барад-Дур рухнула, и над Средиземьем взошёл мирный рассвет." }
+  1: { title: "Нежданное путешествие", short: "Фродо покидает уютный Бэг-Энд с Кольцом Всевластья.", full: "Гэндальф раскрыл тайну старого кольца Бильбо. Пока Чёрные Всадники ищут Шир, нужно незаметно уйти к Бри." },
+  10: { title: "Поля фермера Мэггота", short: "Хоббиты скрываются от погони среди золотых полей.", full: "Тень назгулов уже легла на тихие дороги. Мерри и Пиппин присоединяются к отряду у переправы." },
+  25: { title: "Тайны Вековечного леса", short: "Древние деревья шепчут и пытаются сбить путников с пути.", full: "Лишь песни Тома Бомбадила помогают выбраться из чащи и миновать туманные Могильники." },
+  50: { title: "Огни Заветери", short: "На вершине Амон Сул отряд встречает ночь лицом к лицу с Тенью.", full: "Странник Арагорн ведёт раненого Фродо к спасительному Ривенделлу. Глава I завершена!" },
+  51: { title: "Совет Элронда", short: "В Ривенделле рождается Братство Кольца.", full: "Девять хранителей клянутся дойти до Ородруина. Впереди — заснеженный перевал Карадрас и копи Мории." },
+  151: { title: "Свет Лориэна", short: "Владычица Галадриэль дарит Братству дары и надежду.", full: "После тьмы Мории отряд выходит на просторы Рохана, где уже собирается буря у Хельмовой Пади." },
+  351: { title: "Белый Город", short: "Сигнальные огни зажжены — Гондор зовёт на помощь.", full: "Армии Мордора подходят к стенам Минас Тирита. Судьба Средиземья решается в великой битве." },
+  651: { title: "Земля Теней", short: "Чёрные Врата позади. Впереди — лишь пепел и огонь Роковой Горы.", full: "Последний и самый долгий путь. Каждый шаг приближает Кольцо к жерлу Ородруина." },
+  1150: { title: "Конец Третьей Эпохи", short: "Кольцо уничтожено! Тень рассеялась над Средиземьем.", full: "Великое путешествие завершено. Орлы уносят героев со склонов Роковой Горы." }
 };
 
-function getChapterForLevel(lvl) {
-  return CHAPTERS.find(ch => lvl >= ch.start && lvl <= ch.end) || CHAPTERS[0];
-}
+// Спрайт-лист иконок img/icons.png (3 колонки x 3 строки)
+const GOAL_META = {
+  warmup:   { name: "Разминка",  iconIdx: 2, desc: "Первые уровни — без сложных заданий! Просто собирай любые 3 в ряд и набирай очки, чтобы освоиться с управлением и комбо." },
+  gems:     { name: "Реликвии",  iconIdx: -1, desc: "Собирай в ряд по 3 или больше указанных реликвий, чтобы выполнить цель." },
+  combos:   { name: "Бонусы",    iconIdx: 1, desc: "Собирай 4 в ряд (молния), уголок Г/Т (бомба) или 5 в ряд (Сильмариль), а также скрещивай бонусы между собой." },
+  score:    { name: "Очки",      iconIdx: 2, desc: "Набирай очки за совпадения. Длинные ряды, каскады и взрывы бонусов дают в разы больше очков!" },
+  darkness: { name: "Тьма",      iconIdx: 3, desc: "Собирай комбинации прямо поверх фиолетовых клеток Тьмы. Двойная яркая тьма требует двух ударов." },
+  chains:   { name: "Цепи",      iconIdx: 4, desc: "Фишки в цепях нельзя двигать. Собирай комбинации с их участием или бей по ним бонусами, чтобы разорвать цепи." },
+  drop:     { name: "Короны",    iconIdx: 0, desc: "Убирай фишки под золотыми коронами, чтобы опустить их до самого нижнего ряда поля." },
+  ice:      { name: "Лёд",       iconIdx: 5, desc: "Лёд Карадраса тает, когда ты собираешь комбинацию на соседней клетке или задеваешь его взрывом." },
+  crates:   { name: "Ящики",     iconIdx: 6, desc: "Ящики орков преграждают путь фишкам. Разбивай их совпадениями рядом или способностями героев." },
+  webs:     { name: "Паутина",   iconIdx: 7, desc: "Липкая паутина Шелоб держит фишку. Собирай комбинацию с этой фишкой или сжигай её бонусами." },
+  fire:     { name: "Огонь",     iconIdx: 8, desc: "Пылающие клетки Ородруина нужно потушить, собирая комбинации прямо на них или взрывая рядом бонусы." }
+};
 
-function getBoardMask(lvl, chId) {
-  const mask = Array.from({ length: 7 }, () => Array(7).fill(true));
-  if (chId === 1) return mask;
-  const pattern = lvl % 6;
-  if (pattern === 1) {
-    mask[0][0] = mask[0][6] = mask[6][0] = mask[6][6] = false;
-  } else if (pattern === 2) {
-    mask[3][3] = false;
-    if (chId >= 3) mask[2][3] = mask[4][3] = false;
-  } else if (pattern === 3) {
-    mask[2][1] = mask[2][5] = mask[4][1] = mask[4][5] = false;
-  } else if (pattern === 4 && chId >= 3) {
-    mask[0][3] = mask[6][3] = mask[3][0] = mask[3][6] = false;
-  }
-  return mask;
+const EXTRA_GUIDES = {
+  timer:  { title: "Уровень на время!", iconIdx: 2, text: "Здесь вместо ходов (или вместе с ними) тикает таймер. Действуй быстро — Сэм добавляет +10 секунд!" },
+  rocks:  { title: "Каменные завалы",  iconIdx: 6, text: "В пещерах и горах часть клеток завалена камнями. Фишки обходят их стороной." },
+  sam:    { title: "Герой: Сэм",        iconIdx: 2, text: "Сэм всегда придёт на выручку: заряди его полоску и получи +3 хода (или +10 секунд на уровне с таймером)." },
+  gandalf:{ title: "Герой: Гэндальф",   iconIdx: 1, text: "Удар посохом Гэндальфа очищает область 3×3 в центре поля." },
+  merry:  { title: "Герои: Хоббиты",    iconIdx: 1, text: "Фейерверк Мерри и Пиппина разом уничтожает все фишки одного случайного цвета." },
+  aragorn:{ title: "Герой: Арагорн",    iconIdx: 1, text: "Клинок Андурил рассекает крестом всю центральную строку и весь центральный столбец!" },
+  legolas:{ title: "Герой: Леголас",    iconIdx: 1, text: "Залп из 5 эльфийских стрел бьёт точно в клетки с препятствиями и целями задания." },
+  gimli:  { title: "Герой: Гимли",      iconIdx: 6, text: "Могучий удар секирой сносит сразу 2 случайные строки поля целиком!" }
+};
+
+function getChapterByLevel(lvl) {
+  return CHAPTERS.find(c => lvl >= c.start && lvl <= c.end) || CHAPTERS[0];
 }
 
 function getLevelConfig(lvl) {
-  const ch = getChapterForLevel(lvl);
+  const ch = getChapterByLevel(lvl);
   const cols = 7, rows = 7;
   const gemTypes = lvl <= 5 ? 5 : 6;
-  const mask = getBoardMask(lvl, ch.id);
-  const hasStones = mask.some(row => row.some(v => !v));
 
-  // Таймер и двойное ограничение (и время, и ходы)
-  const isTimed = (ch.id === 1 && lvl >= 8 && lvl % 4 === 0) ||
-                  (ch.id >= 2 && ch.id <= 3 && lvl % 4 === 0) ||
-                  (ch.id >= 4 && lvl % 3 === 0);
-  const dualLimit = isTimed && ((ch.id >= 3 && lvl % 12 === 0) || (ch.id >= 4 && lvl % 9 === 0));
+  // Уровни 1-7: разминка без сложных заданий
+  if (lvl <= 7) {
+    return {
+      level: lvl, chapter: ch, cols, rows, gemTypes,
+      moves: 18 - Math.floor(lvl / 3),
+      timeLimit: 0,
+      hasRocks: false,
+      rockMask: null,
+      goals: [{ type: "warmup", target: 450 + lvl * 180 }],
+      hasStory: Boolean(STORY_SCROLLS[lvl])
+    };
+  }
 
-  const timeLimit = isTimed ? Math.max(32, 65 - ch.id * 4 - (lvl % 10)) : 0;
-  const baseMoves = Math.max(11, 20 - ch.id * 1.4 - Math.floor((lvl % 30) / 8));
-  const moves = (!isTimed || dualLimit) ? Math.round(baseMoves + (dualLimit ? 4 : 0)) : 999;
+  // Таймер: с 10 уровня периодически, с 3 главы иногда двойное испытание (ходы + время)
+  const isDual = ch.id >= 2 && lvl % 9 === 0;
+  const isTimedOnly = !isDual && ((ch.id <= 2 && lvl >= 10 && lvl % 5 === 0) || (ch.id >= 3 && lvl % 4 === 0));
+  const timeLimit = (isTimedOnly || isDual) ? Math.max(32, 62 - ch.id * 5 - (lvl % 7)) : 0;
+  const moves = isTimedOnly ? 0 : Math.max(10, 19 - ch.id * 2 - Math.floor((lvl % 25) / 8));
 
-  // Сколько обязательных заданий одновременно (от 1 до 3)
+  // Сколько заданий: строго по нарастающей
   let goalCount = 1;
-  if (lvl >= 18 && lvl % 3 === 0) goalCount = 2;
-  if (ch.id >= 2 && lvl % 2 === 0) goalCount = 2;
-  if (ch.id >= 3 && lvl % 5 === 0) goalCount = 3;
-  if (ch.id >= 4 && lvl % 3 === 0) goalCount = 3;
-  if (ch.id === 5 && lvl % 2 === 1) goalCount = 3;
+  if (ch.id === 0 && lvl >= 18 && lvl % 3 === 0) goalCount = 2;
+  else if (ch.id === 1 && lvl % 2 === 0) goalCount = 2;
+  else if (ch.id === 2) goalCount = (lvl % 5 === 0) ? 3 : (lvl % 2 === 0 ? 2 : 1);
+  else if (ch.id === 3) goalCount = (lvl % 3 === 0) ? 3 : 2;
+  else if (ch.id === 4) goalCount = (lvl % 2 === 0) ? 3 : 2;
 
-  // Доступный пул из 10 типов заданий по мере прогресса
-  const pool = ["gems"];
-  if (lvl >= 6)  pool.push("combos");
-  if (lvl >= 12) pool.push("score");
-  if (lvl >= 21) pool.push("darkness");
-  if (lvl >= 31) pool.push("chains");
-  if (lvl >= 36) pool.push("drop");
-  if (lvl >= 51) pool.push("ice");
-  if (lvl >= 65) pool.push("crates");
-  if (lvl >= 151) pool.push("web");
+  // Доступный пул заданий по прогрессу
+  const pool = ["gems", "score", "combos"];
+  if (lvl >= 12) pool.push("darkness");
+  if (lvl >= 16) pool.push("chains");
+  if (lvl >= 22) pool.push("drop");
+  if (lvl >= 51) pool.push("ice", "crates");
+  if (lvl >= 151) pool.push("webs");
   if (lvl >= 351) pool.push("fire");
 
-  // Принудительные уровни знакомства с каждой механикой
-  const forcedFirst = {
-    6: "combos", 12: "score", 21: "darkness", 31: "chains", 36: "drop",
-    51: "ice", 65: "crates", 151: "web", 351: "fire"
-  };
+  const goals = [];
+  const used = new Set();
+  for (let i = 0; i < goalCount; i++) {
+    const pick = pool[(lvl * 3 + i * 2) % pool.length];
+    if (used.has(pick)) continue;
+    used.add(pick);
 
-  const chosenTypes = [];
-  if (forcedFirst[lvl]) {
-    chosenTypes.push(forcedFirst[lvl]);
-  } else {
-    const primary = pool[(lvl * 7 + ch.id * 3) % pool.length];
-    chosenTypes.push(primary);
+    let target = 12;
+    let targetGem = (lvl + i) % gemTypes;
+    if (pick === "gems") target = 14 + ch.id * 4 + (lvl % 10);
+    else if (pick === "score") target = 1200 + ch.id * 600 + (lvl % 15) * 80;
+    else if (pick === "combos") target = Math.min(7, 2 + ch.id + (lvl % 3));
+    else if (pick === "darkness") target = Math.min(20, 6 + ch.id * 3 + (lvl % 5));
+    else if (pick === "chains") target = Math.min(16, 5 + ch.id * 2 + (lvl % 4));
+    else if (pick === "drop") target = Math.min(5, 2 + Math.floor(ch.id / 2));
+    else if (pick === "ice") target = Math.min(16, 5 + ch.id * 2 + (lvl % 4));
+    else if (pick === "crates") target = Math.min(12, 4 + ch.id * 2 + (lvl % 3));
+    else if (pick === "webs") target = Math.min(14, 5 + ch.id * 2 + (lvl % 4));
+    else if (pick === "fire") target = Math.min(14, 5 + ch.id * 2 + (lvl % 4));
+
+    goals.push({ type: pick, target, targetGem });
   }
 
-  let step = 1;
-  while (chosenTypes.length < goalCount && step < 20) {
-    const cand = pool[(lvl * 3 + step * 5 + ch.id) % pool.length];
-    // Не смешиваем 2 одинаковых типа
-    if (!chosenTypes.includes(cand)) chosenTypes.push(cand);
-    step++;
-  }
-
-  const scale = goalCount === 1 ? 1 : goalCount === 2 ? 0.72 : 0.56;
-  const goals = chosenTypes.map((type, idx) => {
-    const g = { type, target: 10, progress: 0 };
-    if (type === "gems") {
-      g.gem = (lvl + idx * 2) % gemTypes;
-      g.target = Math.max(10, Math.round((16 + ch.id * 4 + (lvl % 15)) * scale));
-    } else if (type === "darkness") {
-      g.target = Math.max(5, Math.round((9 + ch.id * 2 + (lvl % 8)) * scale));
-      g.doubleLayer = ch.id >= 3;
-    } else if (type === "chains") {
-      g.target = Math.max(4, Math.round((7 + ch.id * 2 + (lvl % 6)) * scale));
-    } else if (type === "ice") {
-      g.target = Math.max(5, Math.round((8 + ch.id * 2 + (lvl % 7)) * scale));
-    } else if (type === "drop") {
-      g.target = Math.max(2, Math.min(5, Math.round((2 + Math.floor(ch.id * 0.7)) * scale)));
-    } else if (type === "combos") {
-      g.target = Math.max(2, Math.min(7, Math.round((2 + ch.id + (lvl % 3)) * scale)));
-    } else if (type === "web") {
-      g.target = Math.max(4, Math.round((7 + ch.id * 2 + (lvl % 6)) * scale));
-    } else if (type === "crates") {
-      g.target = Math.max(4, Math.round((6 + ch.id * 2 + (lvl % 5)) * scale));
-    } else if (type === "fire") {
-      g.target = Math.max(4, Math.round((7 + ch.id * 2 + (lvl % 5)) * scale));
-    } else if (type === "score") {
-      g.target = Math.round((1200 + ch.id * 650 + (lvl % 20) * 80) * scale / 100) * 100;
-    }
-    return g;
-  });
+  // Каменные завалы со 2 главы
+  const hasRocks = ch.id >= 1 && lvl % 3 === 1;
+  const rockMask = hasRocks ? buildRockMask(rows, cols, lvl % 4) : null;
 
   return {
-    level: lvl, chapter: ch, cols, rows, gemTypes, mask, hasStones,
-    moves, timeLimit, dualLimit, goals,
+    level: lvl, chapter: ch, cols, rows, gemTypes,
+    moves, timeLimit, hasRocks, rockMask, goals,
     hasStory: Boolean(STORY_SCROLLS[lvl])
   };
+}
+
+function buildRockMask(rows, cols, variant) {
+  const m = Array.from({ length: rows }, () => Array(cols).fill(false));
+  if (variant === 0) {
+    m[0][0] = m[0][cols-1] = m[rows-1][0] = m[rows-1][cols-1] = true;
+  } else if (variant === 1) {
+    m[3][3] = true;
+  } else if (variant === 2) {
+    m[2][1] = m[2][cols-2] = m[4][1] = m[4][cols-2] = true;
+  } else {
+    m[0][0] = m[0][cols-1] = m[3][0] = m[3][cols-1] = true;
+  }
+  return m;
 }
