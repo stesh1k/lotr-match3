@@ -1,22 +1,21 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Хроники Кольца — Средиземье</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Хроники Кольца</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-
-  <!-- ЭКРАН 1: КАРТА ГЛАВЫ -->
+  <!-- ЭКРАН КАРТЫ -->
   <div id="screen-map" class="screen active">
-    <div class="map-header">
-      <button id="btn-chapters" class="title-badge">Глава I: Шир ▾</button>
-      <button id="btn-chronicles" class="gold-btn">📜 Свитки</button>
+    <div class="map-top-bar">
+      <button id="btn-chapters" class="title-badge">Глава I: Хоббитон ▾</button>
+      <button id="btn-chronicles" class="icon-btn">📜 Хроники</button>
     </div>
-    <div id="map-scroll" class="map-scroll">
-      <div id="map-container" class="map-container">
-        <img id="map-img" src="img/map_shire.jpg" class="map-img" alt="Карта Средиземья">
+    <div class="map-scroll">
+      <div class="map-container">
+        <img class="map-img" src="img/map_shire.jpg" alt="Карта" />
         <div id="map-nodes" class="map-nodes"></div>
       </div>
     </div>
@@ -27,100 +26,131 @@
     </div>
   </div>
 
-  <!-- ЭКРАН 2: ИГРОВОЕ ПОЛЕ -->
+  <!-- ЭКРАН ИГРЫ -->
   <div id="screen-game" class="screen">
-    <img id="game-bg" src="img/bg_shire.jpg" class="game-bg" alt="">
-    <div class="game-overlay"></div>
-
-    <div class="hud">
-      <button id="btn-back" class="icon-btn">←</button>
+    <div class="hud-top">
+      <button id="btn-back" class="icon-btn small">◀</button>
       <div class="hud-box">
         <span class="hud-label">УРОВЕНЬ</span>
         <span id="hud-level" class="hud-val">1</span>
       </div>
-      <div class="hud-box">
-        <span id="hud-moves-label" class="hud-label">ХОДЫ</span>
+      <div id="hud-moves-box" class="hud-box">
+        <span class="hud-label">ХОДЫ</span>
         <span id="hud-moves" class="hud-val">18</span>
       </div>
-      <div class="hud-box target-box">
-        <span id="hud-goal-label" class="hud-label">ЦЕЛЬ</span>
-        <span id="hud-goal-val" class="hud-val">0/18</span>
+      <div id="hud-time-box" class="hud-box hidden">
+        <span class="hud-label">ВРЕМЯ</span>
+        <span id="hud-time" class="hud-val">45с</span>
       </div>
     </div>
 
+    <div id="hud-goals" class="hud-goals"></div>
     <div id="tutorial-banner" class="tutorial-banner hidden"></div>
 
     <div class="board-wrap">
       <canvas id="game-canvas"></canvas>
     </div>
 
-    <!-- ПАНЕЛЬ СОЮЗНИКОВ -->
-    <div id="allies-bar" class="allies-bar">
+    <!-- ПАНЕЛЬ 6 ГЕРОЕВ -->
+    <div class="allies-bar">
       <button class="ally-card locked" data-ally="sam">
-        <img src="img/ally_sam.jpg" alt="Сэм">
-        <div class="ally-charge"><div class="ally-fill" id="fill-sam"></div></div>
-        <span class="ally-name">Сэм</span>
+        <img src="img/ally_sam.jpg" alt="Сэм" />
+        <div class="ally-name">Сэм</div>
+        <div class="ally-bar"><div id="fill-sam" class="ally-fill"></div></div>
       </button>
       <button class="ally-card locked" data-ally="gandalf">
-        <img src="img/ally_gandalf.jpg" alt="Гэндальф">
-        <div class="ally-charge"><div class="ally-fill" id="fill-gandalf"></div></div>
-        <span class="ally-name">Гэндальф</span>
+        <img src="img/ally_gandalf.jpg" alt="Гэндальф" />
+        <div class="ally-name">Гэндальф</div>
+        <div class="ally-bar"><div id="fill-gandalf" class="ally-fill"></div></div>
       </button>
       <button class="ally-card locked" data-ally="merry">
-        <img src="img/ally_merry_pippin.jpg" alt="Мерри и Пиппин">
-        <div class="ally-charge"><div class="ally-fill" id="fill-merry"></div></div>
-        <span class="ally-name">Хоббиты</span>
+        <img src="img/ally_merry_pippin.jpg" alt="Хоббиты" />
+        <div class="ally-name">Хоббиты</div>
+        <div class="ally-bar"><div id="fill-merry" class="ally-fill"></div></div>
+      </button>
+      <button class="ally-card locked" data-ally="aragorn">
+        <img src="img/ally_aragorn.jpg" alt="Арагорн" />
+        <div class="ally-name">Арагорн</div>
+        <div class="ally-bar"><div id="fill-aragorn" class="ally-fill"></div></div>
+      </button>
+      <button class="ally-card locked" data-ally="legolas">
+        <img src="img/ally_legolas.jpg" alt="Леголас" />
+        <div class="ally-name">Леголас</div>
+        <div class="ally-bar"><div id="fill-legolas" class="ally-fill"></div></div>
+      </button>
+      <button class="ally-card locked" data-ally="gimli">
+        <img src="img/ally_gimli.jpg" alt="Гимли" />
+        <div class="ally-name">Гимли</div>
+        <div class="ally-bar"><div id="fill-gimli" class="ally-fill"></div></div>
       </button>
     </div>
   </div>
 
-  <!-- МОДАЛКА: КАРТА СРЕДИЗЕМЬЯ (ВЫБОР ГЛАВЫ) -->
-  <div id="modal-chapters" class="modal hidden">
-    <div class="scroll-card chapters-card">
-      <div class="scroll-sub">ПУТЬ ХРАНИТЕЛЯ • 1150 УРОВНЕЙ</div>
-      <h2 class="scroll-title">Карта Средиземья</h2>
-      <div id="chapters-list" class="chapters-list"></div>
-      <div class="scroll-actions">
-        <button id="btn-unlock-all" class="outline-btn small-btn">🔓 Открыть главы (тест)</button>
-        <button id="btn-chap-close" class="gold-btn">Закрыть</button>
-      </div>
+  <!-- МОДАЛКА: ГАЙД (НОВОЕ В ИГРЕ) -->
+  <div id="modal-guide" class="modal hidden">
+    <div class="modal-card guide-card">
+      <div class="modal-eyebrow">НОВОЕ В ИГРЕ</div>
+      <div id="guide-icon" class="guide-icon">✨</div>
+      <h2 id="guide-title">Новая механика</h2>
+      <p id="guide-text" class="story-text"></p>
+      <button id="btn-guide-ok" class="btn-primary">Понятно, в бой!</button>
     </div>
   </div>
 
   <!-- МОДАЛКА: СЮЖЕТНЫЙ СВИТОК -->
   <div id="modal-story" class="modal hidden">
-    <div class="scroll-card">
-      <div id="story-chapter" class="scroll-sub">УРОВЕНЬ 5</div>
-      <h2 id="story-title" class="scroll-title"></h2>
-      <p id="story-short" class="scroll-text"></p>
-      <p id="story-full" class="scroll-text hidden"></p>
-      <div class="scroll-actions">
-        <button id="btn-story-more" class="outline-btn">Читать подробнее</button>
-        <button id="btn-story-close" class="gold-btn">Продолжить путь</button>
+    <div class="modal-card scroll-card">
+      <div id="story-chapter" class="modal-eyebrow">ХРОНИКИ</div>
+      <h2 id="story-title">Заголовок</h2>
+      <p id="story-short" class="story-text"></p>
+      <p id="story-full" class="story-text hidden"></p>
+      <div class="modal-actions">
+        <button id="btn-story-more" class="btn-secondary">Читать подробнее</button>
+        <button id="btn-story-close" class="btn-primary">Продолжить</button>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА: ПОБЕДА / ПОРАЖЕНИЕ -->
+  <!-- МОДАЛКА: РЕЗУЛЬТАТ УРОВНЯ -->
   <div id="modal-result" class="modal hidden">
-    <div class="scroll-card result-card">
-      <h2 id="result-title" class="scroll-title">Победа!</h2>
-      <div id="result-stars" class="stars-row">★★★</div>
-      <p id="result-desc" class="scroll-text"></p>
-      <div class="scroll-actions">
-        <button id="btn-res-map" class="outline-btn">На карту</button>
-        <button id="btn-res-next" class="gold-btn">Дальше</button>
+    <div class="modal-card">
+      <h2 id="result-title">Победа!</h2>
+      <div id="result-stars" class="result-stars">★★★</div>
+      <p id="result-desc" class="story-text"></p>
+      <div class="modal-actions">
+        <button id="btn-res-map" class="btn-secondary">На карту</button>
+        <button id="btn-res-next" class="btn-primary">Следующий</button>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА: СПИСОК СВИТКОВ -->
+  <!-- МОДАЛКА: ХРОНИКИ -->
   <div id="modal-chronicles" class="modal hidden">
-    <div class="scroll-card chronicles-card">
-      <h2 class="scroll-title">Хроники Средиземья</h2>
+    <div class="modal-card tall-card">
+      <h2>📜 Хроники Средиземья</h2>
       <div id="chron-tabs" class="chron-tabs"></div>
-      <div id="chronicles-list" class="chronicles-list"></div>
-      <button id="btn-chron-close" class="gold-btn">Закрыть</button>
+      <div id="chronicles-list" class="chron-list"></div>
+      <button id="btn-chron-close" class="btn-primary">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: КАРТА СРЕДИЗЕМЬЯ (ГЛАВЫ + ПАРОЛЬ) -->
+  <div id="modal-chapters" class="modal hidden">
+    <div class="modal-card tall-card">
+      <h2>🗺️ Карта Средиземья</h2>
+      <div id="chapters-list" class="chron-list"></div>
+      <div id="pass-box" class="pass-box hidden">
+        <input id="pass-input" type="password" maxlength="10" placeholder="Пароль (10 символов)" />
+        <div id="pass-err" class="pass-err hidden">Неверный пароль</div>
+        <div class="modal-actions">
+          <button id="btn-pass-cancel" class="btn-secondary">Отмена</button>
+          <button id="btn-pass-ok" class="btn-primary">Открыть</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-test-unlock" class="btn-secondary">🔒 Тест-доступ</button>
+        <button id="btn-chapters-close" class="btn-primary">Закрыть</button>
+      </div>
     </div>
   </div>
 
